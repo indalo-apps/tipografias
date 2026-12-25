@@ -2,8 +2,8 @@
 // Service worker de Muestrario: permite usarla sin conexión.
 // CACHE y PRECACHE los escribe «node herramientas/sellar.js» a partir del contenido de los archivos:
 // al cambiar algo cambia el nombre de la caché y se borra la anterior.
-const CACHE = "muestrario-2.0.1-665d4b07";
-const PRECACHE = ["./","index.html","app.css?r=72f30820","contenido.js?r=72f30820","fuentes.js?r=72f30820","carpetas.js?r=72f30820","datos.js?r=72f30820","app.js?r=72f30820","extras.js?r=72f30820","arranque.js?r=72f30820","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
+const CACHE = "muestrario-2.0.2-0a7522fd";
+const PRECACHE = ["./","index.html","app.css?r=122abf43","contenido.js?r=122abf43","fuentes.js?r=122abf43","carpetas.js?r=122abf43","datos.js?r=122abf43","app.js?r=122abf43","extras.js?r=122abf43","arranque.js?r=122abf43","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
 const CRITICOS = n => n === "./" || n === "index.html" || /^[a-z]+\.(css|js)\?r=/.test(n);
 
 self.addEventListener("install", e => {

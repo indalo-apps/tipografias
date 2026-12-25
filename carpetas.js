@@ -11,10 +11,9 @@ const DB = {
   async abrir() {
     if (this.db) return this.db;
     return this.db = await new Promise((s, n) => {
-      const r = indexedDB.open("muestrario", 2);
+      const r = indexedDB.open("muestrario", 2), t = setTimeout(esperaOtraVentana, 1500); // «onblocked» no siempre llega: se mira el tiempo
       r.onupgradeneeded = () => { const d = r.result, hay = d.objectStoreNames; if (!hay.contains("raices")) d.createObjectStore("raices", { keyPath: "id" }); if (!hay.contains("fichas")) d.createObjectStore("fichas", { keyPath: "k" }); if (!hay.contains("datos")) d.createObjectStore("datos"); };
-      r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); this.db = null; }; s(r.result); }; r.onerror = () => n(r.error);
-      r.onblocked = () => esperaOtraVentana();
+      r.onsuccess = () => { clearTimeout(t); r.result.onversionchange = () => { r.result.close(); this.db = null; }; s(r.result); }; r.onerror = () => { clearTimeout(t); n(r.error); };
     });
   },
   async haz(que, modo, fn) { try { const db = await this.abrir(); return await new Promise((s, n) => { const t = db.transaction(que, modo), q = fn(t.objectStore(que)); t.oncomplete = () => s(q ? q.result : true); t.onerror = t.onabort = () => n(t.error); }); } catch (e) { return null; } },

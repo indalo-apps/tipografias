@@ -85,7 +85,7 @@ if(/[?&]u=/.test(location.search))history.replaceState(null,"",location.pathname
 // Con la app instalada en Chrome o Edge, «Abrir con Muestrario» entrega aquí los archivos
 if("launchQueue" in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;await listo;const fs=(await Promise.all(p.files.map(h=>h.getFile().catch(()=>null)))).filter(Boolean);closeSheet();if(fs.length)deArchivos(fs,true)});
 // Una ventana abierta con la versión anterior no deja preparar los datos: se dice, y al cerrarla sigue sola
-function esperaOtraVentana(){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Muestrario</h1><p>Tienes abierta otra pestaña o ventana con la versión anterior. Ciérrala o recárgala y esta seguirá sola. No se pierde nada.</p></main>`}
+function esperaOtraVentana(){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Muestrario</h1><p>Parece que hay otra pestaña o ventana abierta con la versión anterior. Ciérrala, o toca allí «Actualizar», y esta seguirá sola. No se pierde nada.</p></main>`}
 const listo=(async()=>{
   await traeDatos();const g=await DB.todas();
   for(const r of g)if(r.handle){const x={...r,abierta:false};RAICES.push(x);

@@ -2,8 +2,8 @@
 // Service worker de Tipografías: permite usarla sin conexión.
 // CACHE y PRECACHE los escribe «node herramientas/sellar.js» a partir del contenido de los archivos:
 // al cambiar algo cambia el nombre de la caché y se borra la anterior.
-const CACHE = "tipografias-2.1-56c64756";
-const PRECACHE = ["./","index.html","app.css?r=3ff88155","contenido.js?r=3ff88155","fuentes.js?r=3ff88155","carpetas.js?r=3ff88155","datos.js?r=3ff88155","app.js?r=3ff88155","extras.js?r=3ff88155","arranque.js?r=3ff88155","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
+const CACHE = "tipografias-3.0-fbbfcab5";
+const PRECACHE = ["./","index.html","app.css?r=364028f0","contenido.js?r=364028f0","fuentes.js?r=364028f0","carpetas.js?r=364028f0","datos.js?r=364028f0","app.js?r=364028f0","extras.js?r=364028f0","arranque.js?r=364028f0","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
 const CRITICOS = n => n === "./" || n === "index.html" || /^[a-z]+\.(css|js)\?r=/.test(n);
 
 self.addEventListener("install", e => {

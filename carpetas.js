@@ -11,26 +11,33 @@ const DB = {
   async abrir() {
     if (this.db) return this.db;
     return this.db = await new Promise((s, n) => {
-      const r = indexedDB.open("muestrario", 2), t = setTimeout(esperaOtraVentana, 1500); // «onblocked» no siempre llega: se mira el tiempo
+      // Otra pestaña solo puede bloquear la base si hay que ampliarla (viene de la 1.0). «onblocked» no siempre llega: se mira la versión y el tiempo
+      let vieja = false; try { indexedDB.databases().then(l => { vieja = l.some(d => d.name === "muestrario" && d.version < 2); }).catch(() => {}); } catch (e) {}
+      const r = indexedDB.open("muestrario", 2), t = setTimeout(() => esperaAlmacen(vieja), 1500);
       r.onupgradeneeded = () => { const d = r.result, hay = d.objectStoreNames; if (!hay.contains("raices")) d.createObjectStore("raices", { keyPath: "id" }); if (!hay.contains("fichas")) d.createObjectStore("fichas", { keyPath: "k" }); if (!hay.contains("datos")) d.createObjectStore("datos"); };
       r.onsuccess = () => { clearTimeout(t); r.result.onversionchange = () => { r.result.close(); this.db = null; }; s(r.result); }; r.onerror = () => { clearTimeout(t); n(r.error); };
     });
   },
   async haz(que, modo, fn) { try { const db = await this.abrir(); return await new Promise((s, n) => { const t = db.transaction(que, modo), q = fn(t.objectStore(que)); t.oncomplete = () => s(q ? q.result : true); t.onerror = t.onabort = () => n(t.error); }); } catch (e) { return null; } },
-  todas() { return this.haz("raices", "readonly", s => s.getAll()).then(x => x || []); },
-  pon(r) { if (!r.handle) return; return this.haz("raices", "readwrite", s => s.put({ id: r.id, nombre: r.nombre, handle: r.handle, rutas: FUENTES.filter(f => f.r === r.id && !f.z).map(f => f.p), viejas: r.viejas || 0, extras: r.extras || [], zips: r.zips || [], enzip: r.enzip || {}, nuevas: r.nuevas || {}, sync: !!r.sync })); },
-  quita(id) { return this.haz("raices", "readwrite", s => s.delete(id)); }
+  todas() { return this.haz("raices", "readonly", s => s.getAll()); }, // null si no se ha podido leer
+  pon(r) { if (!r.handle) return; return this.haz("raices", "readwrite", s => s.put({ id: r.id, nombre: r.nombre, handle: r.handle, rutas: FUENTES.filter(f => f.r === r.id && !f.z).map(f => f.p), viejas: r.viejas || 0, extras: r.extras || [], zips: r.zips || [], enzip: r.enzip || {}, nuevas: r.nuevas || {}, fallidas: r.fallidas || [], sync: !!r.sync })); },
+  quita(id) { return this.haz("raices", "readwrite", s => s.delete(id)); },
+  quitaFichas(nombre) { return this.haz("fichas", "readwrite", s => s.delete(IDBKeyRange.bound(nombre + "/", nombre + "/\uffff"))); }
 };
 
 /* ----- Fichas: datos guardados de lo ya abierto ----- */
 const FICHAS = new Map(); let porGuardar = [], fichasNuevas = false, tFichas = 0;
 function apuntaFicha(f, info, bytes) {
-  if (f.fi && f.fi.s === (bytes || 0) && !!f.fi.r === !!(info && info.rasgos.length)) return;
+  if (f.fi && f.fi.s === (bytes || 0) && !!f.fi.r === !!(info && info.rasgos.length) && (!info || f.fi.P !== undefined)) return;
   const x = haceFicha(f.k, info, bytes); FICHAS.set(f.k, x); f.fi = x; fichasNuevas = true; ponBusca(f);
   if (raiz(f.r).handle) { porGuardar.push(x); if (!tFichas) tFichas = setTimeout(guardaFichas, 1500); }
 }
 function guardaFichas() { clearTimeout(tFichas); tFichas = 0; const l = porGuardar; porGuardar = []; if (l.length) DB.haz("fichas", "readwrite", s => { l.forEach(x => s.put(x)); }); }
-async function traeFichas() { const l = await DB.haz("fichas", "readonly", s => s.getAll()) || []; l.forEach(x => { if (!FICHAS.has(x.k)) FICHAS.set(x.k, x); }); FUENTES.forEach(f => { if (!f.fi && (f.fi = FICHAS.get(f.k))) ponBusca(f); }); return l.length; }
+// Al quitar una carpeta se borra también lo leído de sus tipografías
+function olvidaFichas(nombre) { if (RAICES.some(r => r.nombre === nombre)) return; const p = nombre + "/"; porGuardar = porGuardar.filter(x => !x.k.startsWith(p)); for (const k of [...FICHAS.keys()]) if (k.startsWith(p)) FICHAS.delete(k); return DB.quitaFichas(nombre); }
+async function traeFichas() { let l = await DB.haz("fichas", "readonly", s => s.getAll()) || [];
+  if (DB.leidas) { const hay = new Set(RAICES.map(r => r.nombre)), sobran = new Set(); l = l.filter(x => { const n = x.k.slice(0, x.k.indexOf("/")), ok = hay.has(n); if (!ok) sobran.add(n); return ok; }); sobran.forEach(n => DB.quitaFichas(n)); }
+  l.forEach(x => { if (!FICHAS.has(x.k)) FICHAS.set(x.k, x); }); FUENTES.forEach(f => { if (!f.fi && (f.fi = FICHAS.get(f.k))) ponBusca(f); }); return l.length; }
 
 /* ----- Etiquetas que ya están escritas en las carpetas: «Shellow Font (brush) (buena)» ----- */
 const cacheEt = new Map();
@@ -46,19 +53,19 @@ function etiquetasDe(dir) {
 }
 function ponBusca(f) { const x = f.fi; f.q = llano(f.fam + " " + f.leg + " " + f.p + (x ? " " + (x.F || "") + " " + (x.a || "") : "")); }
 function apunta(r, p, z) {
-  const n = p.slice(p.lastIndexOf("/") + 1), j = p.lastIndexOf("/"), f = { id: ++sigId, r: r.id, p, n, ext: extDe(n), ...familiaDe(n) };
-  f.ca = f.clave; f.k = r.nombre + "/" + p; f.et = etiquetasDe(j < 0 ? "" : p.slice(0, j)); f.fi = FICHAS.get(f.k); if (z) f.z = z;
-  if (r.nuevas && r.nuevas[p]) f.nv = r.nuevas[p]; ponBusca(f); FUENTES.push(f); return f;
+  const j = p.lastIndexOf("/"), n = p.slice(j + 1), f = { id: ++sigId, r: r.id, p, n, ext: extDe(n), ...familiaDe(n, [r.files && r.sueltas ? "" : r.nombre, ...p.split("/").slice(0, -1)]) };
+  f.cp = f.clave; f.ca = claveVieja(n); f.k = r.nombre + "/" + p; f.et = etiquetasDe(j < 0 ? "" : p.slice(0, j)); f.fi = FICHAS.get(f.k); if (z) f.z = z;
+  if (r.nuevas && r.nuevas[p]) f.nv = r.nuevas[p]; ponBusca(f); FUENTES.push(f); estVieja = true; return f;
 }
 function apuntaZips(r) { for (const [zp, es] of Object.entries(r.enzip || {})) es.forEach(e => apunta(r, zp + "!/" + e.n, { zp, ...e })); }
-function quitaFuentes(rid) { for (let i = FUENTES.length - 1; i >= 0; i--) if (FUENTES[i].r === rid) suelta(FUENTES[i].id); const q = FUENTES.filter(f => f.r !== rid); FUENTES.length = 0; q.forEach(f => FUENTES.push(f)); }
+function quitaFuentes(rid) { for (let i = FUENTES.length - 1; i >= 0; i--) if (FUENTES[i].r === rid) suelta(FUENTES[i].id); const q = FUENTES.filter(f => f.r !== rid); FUENTES.length = 0; q.forEach(f => FUENTES.push(f)); estVieja = true; }
 const raiz = id => RAICES.find(r => r.id === id);
 const vale = n => !n.startsWith("._") && EXTS.includes(extDe(n));
 const EXT_IMG = ["png", "jpg", "jpeg", "webp", "gif"], EXT_DOC = ["pdf", "txt"], DIR_DATOS = "_muestrario";
 
 // Recorre la carpeta con varias lecturas a la vez. Solo mira nombres: no abre ni descarga ningún archivo.
 async function recorre(r, avisa) {
-  const rutas = [], extras = [], zips = [], cola = [[r.handle, ""]]; let vivos = 0, viejas = 0, malas = 0;
+  const rutas = [], extras = [], zips = [], cola = [[r.handle, ""]]; let vivos = 0, viejas = 0; const malas = [];
   await new Promise(fin => {
     const sigue = () => { while (vivos < 12 && cola.length) { vivos++; uno(cola.pop()).finally(() => { vivos--; if (!vivos && !cola.length) fin(); else sigue(); }); } };
     const uno = async ([h, pre]) => {
@@ -71,7 +78,7 @@ async function recorre(r, avisa) {
           else if (e === "zip") zips.push(pre + n);
           else if (e === "pfb") viejas++;
         }
-      } catch (e) { malas++; }
+      } catch (e) { malas.push(pre); }
     };
     sigue();
   });

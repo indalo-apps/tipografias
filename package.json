@@ -1,1 +1,1 @@
-{ "name": "tipografias", "private": true, "scripts": { "test": "node tests/prueba.js", "sellar": "node herramientas/sellar.js" } }
+{ "name": "tipografias", "private": true, "scripts": { "test": "node tests/prueba.js && node tests/auditoria.js", "sellar": "node herramientas/sellar.js" } }

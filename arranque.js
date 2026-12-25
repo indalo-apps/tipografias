@@ -11,7 +11,7 @@ let deferredPrompt=null;
 function iosVersion(){const sv=UA.match(/Version\/(\d+)(?:\.(\d+))?.*Safari/);if(sv&&!IOS_OTHER)return [+sv[1],+(sv[2]||0)];const os=UA.match(/OS (\d+)_(\d+)/);return os?[+os[1],+os[2]]:[0,0]}
 function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
 addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();deferredPrompt=ev;});
-addEventListener("appinstalled",()=>{deferredPrompt=null;store.set("muestrario.install",1);closeSheet()});
+addEventListener("appinstalled",()=>{deferredPrompt=null;closeSheet()});
 async function installNow(){if(!deferredPrompt)return;deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}
 const SV=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const SHARE_SVG=SV('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>');
@@ -70,10 +70,12 @@ if(/[?&]instalar\b/.test(location.search)&&!isStandalone()){history.replaceState
 function verNovedades(desde){const t=NOVEDADES.filter(([v])=>!desde||verCmp(v,desde)>0);if(t.length)openSheet(desde?"¡La app se ha actualizado!":"Novedades",t.slice(0,4).map(([v,i])=>`<h3>Versión ${v}</h3><ul>${i.map(x=>`<li>${x}</li>`).join("")}</ul>`).join(""))}
 (function(){const v=store.get(KEY+".version",null);store.set(KEY+".version",VERSION);if(v&&verCmp(VERSION,v)>0)setTimeout(()=>verNovedades(v),600)})();
 const EN_WEB=/\.github\.io$/.test(location.hostname)||location.hostname==="localhost";
-let avisada="",lastCheck=0;
+let avisada="",nueva="",lastCheck=0;
 const recarga=()=>location.replace(location.pathname+"?u="+Date.now());
 // Con una carpeta abierta no se recarga sola (podría volver a pedir permiso): se avisa con un botón
-function actualizar(v){if(!abiertas().length&&!hoja.open){recarga();return}if(avisada!==v){avisada=v;toast("Hay una versión nueva",{label:"Actualizar",fn:recarga,ms:12000})}}
+// El aviso dura unos segundos; la marca en el botón de Ajustes y «Actualizar ahora» se quedan
+function marcaNueva(){const b=$("#aj");if(!b||!nueva)return;b.classList.add("hay");b.setAttribute("aria-label",`Ajustes. Hay una versión nueva, la ${nueva}`);const h=$("#set-ya-h");if(h){h.hidden=false;h.querySelector("span").textContent=nueva}}
+function actualizar(v){nueva=v;marcaNueva();if(!abiertas().length&&!hoja.open){recarga();return}if(avisada!==v){avisada=v;toast("Hay una versión nueva",{label:"Actualizar",fn:recarga,ms:12000})}}
 async function buscarVersion(force){
   if(!EN_WEB||(!force&&Date.now()-lastCheck<30000))return null;lastCheck=Date.now();
   try{const j=await (await fetch("version.json?v="+Date.now(),{cache:"no-store"})).json(),v=typeof j.version==="string"?j.version:null;if(v&&verCmp(v,VERSION)>0)actualizar(v);return v}catch(e){return null}
@@ -85,13 +87,13 @@ if(/[?&]u=/.test(location.search))history.replaceState(null,"",location.pathname
 // Con la app instalada en Chrome o Edge, «Abrir con Tipografías» entrega aquí los archivos
 if("launchQueue" in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;await listo;const fs=(await Promise.all(p.files.map(h=>h.getFile().catch(()=>null)))).filter(Boolean);closeSheet();if(fs.length)deArchivos(fs,true)});
 // Una ventana abierta con la versión anterior no deja preparar los datos: se dice, y al cerrarla sigue sola
-function esperaOtraVentana(){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Tipografías (antes Muestrario)</h1><p>Parece que hay otra pestaña o ventana abierta con la versión anterior. Ciérrala, o toca allí «Actualizar», y esta seguirá sola. No se pierde nada.</p></main>`}
+function esperaAlmacen(vieja){if(!vieja){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Abriendo tus tipografías…</h1><p>El navegador está tardando un poco más de lo normal.</p></main>`;return}$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Tipografías (antes Muestrario)</h1><p>Parece que hay otra pestaña o ventana abierta con la versión anterior. Ciérrala, o toca allí «Actualizar», y esta seguirá sola. No se pierde nada.</p></main>`}
 const listo=(async()=>{
-  await traeDatos();const g=await DB.todas();
+  await traeDatos();const g0=await DB.todas(),g=g0||[];DB.leidas=!!g0;
   for(const r of g)if(r.handle){const x={...r,abierta:false};RAICES.push(x);
     try{if(await r.handle.queryPermission({mode:"read"})==="granted"){abreGuardada(x);refresca(x)}}catch(e){}}
-  render();buscarVersion();
-  if(await traeFichas()&&abiertas().length){ordena();pintaLado();pintaTodo()}
+  await quitaAnidadas();ordena();render();buscarVersion();
+  const nf=await traeFichas();tFichasPend=false;if(nf&&abiertas().length){ordena();pintaLado();pintaTodo()}ponAncla();
 })();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 if(EN_WEB&&"serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}));

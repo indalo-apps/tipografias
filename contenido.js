@@ -1,8 +1,9 @@
 /* Muestrario · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const VERSION = "2.0";
+const VERSION = "2.0.1";
 // La más nueva arriba; frases cortas.
 const NOVEDADES = [
+  ["2.0.1", ["Si hay otra pestaña abierta con la versión anterior, la app lo dice en lugar de quedarse en blanco."]],
   ["2.0", [
     "<b>Repasar</b>: una a una en grande, con las teclas → siguiente, F favorita y X descartar. Las descartadas dejan de salir.",
     "<b>Comparar</b> hasta cuatro con el mismo texto.",

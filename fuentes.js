@@ -36,7 +36,7 @@ function arma(p, cursiva, otros, raros) {
   const leg = [n[1], ...otros.filter(x => /ada$|ida$|echa$/.test(x)), cursiva ? "cursiva" : "", ...otros.filter(x => !/ada$|ida$|echa$/.test(x)), ...raros].filter(Boolean).join(" ") || "Regular";
   return { peso, dado: !!p, cursiva, otros, raros, raro: otros.length + raros.length, leg: leg[0].toUpperCase() + leg.slice(1), ek: [n[0], cursiva ? "i" : "", ...otros.concat(raros).sort()].join(" ").trim() };
 }
-// Separa «Garamond Premr Pro» de «Smbd It Capt»
+// Así se deducía la familia hasta la 2.1. Solo sirve para encontrar lo guardado entonces, que iba con esta clave: no cambiarlo
 function parte(texto) {
   const t = trozos(texto), est = []; let n = t.length;
   // «Archer-BoldItal-Pro»: la marca Pro o Std va detrás del estilo
@@ -44,10 +44,46 @@ function parte(texto) {
   while (n > 1 && (esEstilo(t[n - 1]) || (/^\d$/.test(t[n - 1]) && esEstilo(t[n - 2] || "")) || (est.length && /^[2-9][3-8]$/.test(t[n - 1])))) { n--; if (!/^[2-9][3-8]$/.test(t[n])) est.unshift(t[n]); }
   return { fam: t.slice(0, n).join(" "), est };
 }
-function familiaDe(archivo) {
-  // El « 2» o « 3» del final lo pone el Mac al copiar: es la misma tipografía
-  const base = sinExt(archivo).trim().replace(/([^\d\s.]) \d$/, "$1"), { fam: f, est } = parte(base), fam = f || base;
+function claveVieja(archivo) { const base = sinExt(archivo).trim().replace(/([^\d\s.]) \d$/, "$1"); return claveDe(parte(base).fam || base); }
+
+// Desde la 3.0. Palabras que casi siempre son estilo; «Text», «Display», «SC», «Web»… pueden ser parte del nombre («Crimson Text») y se dejan
+const ANCHO = /^(cond|condensed|cn|cnd|narrow|nar|compressed|comp|xcond|xcn|scn|expanded|extended|extd|extnd|capt|subh|disp|osf|lf|tf)$/i, RELLENO = /^(otf|ttf|woff2?|webfont|fonts?|variablefont|variable|vf|wght|opsz|wdth|copy|copia)$/i, MODIFICA = /^(semi|extra|ultra|x|ex)$/i;
+const estiloClaro = x => { const y = x.toLowerCase(); return !!PESO[y] || CURSIVA.includes(y) || ANCHO.test(y) || RELLENO.test(y) || /^[1-9]00$/.test(y); };
+function parteArchivo(base) {
+  // «CrimsonText-SemiBold»: lo que va tras el guion es el estilo y lo de antes, el nombre entero
+  const sg = base.split(/[-–]/).map(x => x.trim()).filter(Boolean), est = [];
+  while (sg.length > 1) { const t = trozos(sg[sg.length - 1]); if (!t.length || !t.every(x => esEstilo(x) || /^\d{1,2}$/.test(x)) || !t.some(x => estiloClaro(x) || /^web$/i.test(x))) break; est.unshift(...t); sg.pop(); }
+  if (est.length) return { fam: trozos(sg.join(" ")).join(" "), est };
+  const t = trozos(base); let n = t.length;
+  if (n > 2 && /^(pro|std)$/i.test(t[n - 1]) && esEstilo(t[n - 2])) { const m = t.pop(); let k = t.length; while (k > 1 && esEstilo(t[k - 1])) k--; t.splice(k, 0, m); }
+  for (; n > 1; n--) {
+    const x = t[n - 1], sig = est[0] || "";
+    if (/^\d$/.test(x) && estiloClaro(t[n - 2])) continue; // el « 2» que pone el Mac al copiar «Alfa Regular»; en «Exo 2» es parte del nombre
+    if (est.length && /^[2-9][3-8]$/.test(x)) continue;
+    if (MODIFICA.test(x) ? !(PESO[sig.toLowerCase()] || ANCHO.test(sig)) : !estiloClaro(x)) break;
+    est.unshift(x);
+  }
+  return { fam: t.slice(0, n).join(" "), est };
+}
+// Carpetas que solo dicen el formato: el nombre de la tipografía está en la de encima
+const DE_FORMATO = /^[\W\d_]*(otf|ttf|woff2?|web|webfonts?|web ?fonts?|fonts?|desktop|otf ?ttf|opentype|truetype)[\W\d_]*$/i;
+const generico = fam => trozos(fam).every(x => esEstilo(x) || /^(\d+|untitled|fuente)$/i.test(x));
+// Familia y estilo provisionales, hasta que se abre el archivo. Si se llama solo «Regular.otf», el nombre se toma de su carpeta
+function familiaDe(archivo, carpetas = []) {
+  const base = sinExt(archivo).trim(); let { fam, est } = parteArchivo(base); fam = fam || base;
+  if (generico(fam)) { est = trozos(base); const c = carpetas.filter(x => !DE_FORMATO.test(x)).map(x => parteArchivo(x.replace(/\([^)]*\)/g, " ").trim()).fam).filter(x => x && !generico(x)).pop(); if (c) fam = c; }
   return { fam, clave: claveDe(fam), ...estiloDe(est) };
+}
+// El nombre de verdad, tal como lo escribió el autor: [familia, resto]. Si el archivo no trae el «nombre de familia tipográfica»,
+// el nombre PostScript («FiraSans-SemiBold») dice dónde acaba la familia en «Fira Sans SemiBold»
+function familiaReal(x, archivo) {
+  if (x.T) return [x.F, ""];
+  const w = x.F.trim().split(/[\s_]+/), corta = i => [w.slice(0, i).join(" "), w.slice(i).join(" ")], vale = i => i === w.length || trozos(corta(i)[1]).every(y => esEstilo(y) || /^\d{1,2}$/.test(y));
+  for (const c of [x.P && x.P.split("-")[0], x.P, parteArchivo(sinExt(archivo)).fam, sinExt(archivo)]) {
+    if (!c) continue; const k = claveDe(c);
+    for (let i = w.length; i > 0; i--) if (claveDe(corta(i)[0]) === k) { if (vale(i)) return corta(i); break; }
+  }
+  let i = w.length; while (i > 1 && (estiloClaro(w[i - 1]) || (i < w.length && MODIFICA.test(w[i - 1])))) i--; return corta(i);
 }
 
 // Nombres de archivo que no dicen nada (LT_53740, TMSC____): al abrirlos se enseña su nombre de verdad
@@ -186,9 +222,17 @@ const nombreVale = n => !!n && n.length > 1 && !/^(untitled|new ?font|my ?font|f
 function haceFicha(k, info, bytes) {
   const x = { k, s: bytes || 0 }; if (!info) return x;
   const n = info.nombres, R = info.letras;
-  x.F = n[16] || n[1] || ""; x.S = n[17] || n[2] || ""; x.T = n[16] ? 1 : 0; x.a = [n[9], n[8]].filter(Boolean).join(" · ").slice(0, 120);
+  x.F = n[16] || n[1] || ""; x.S = n[17] || n[2] || ""; x.T = n[16] ? 1 : 0; x.P = n[6] || ""; x.a = [n[9], n[8]].filter(Boolean).join(" · ").slice(0, 120);
   x.p = info.peso; x.i = info.cursiva ? 1 : 0; x.r = info.rasgos.join(","); x.v = info.ejes.length; x.g = info.glifos;
   x.e = R ? (faltan(R, CASTELLANO).length ? 0 : 1) : 2; return x;
+}
+// Tipografías de otros alfabetos: no son «de adornos». [nombre, letras de muestra]
+const ALFABETOS = [["griego", "αβγδεζηθλμπσφψω"], ["cirílico", "абвгдежзиклмфщя"], ["hebreo", "אבגדהוזחטיכלמנ"], ["árabe", "ابتثجحخدرسصعقك"], ["armenio", "աբգդեզէըթժիլխծ"], ["georgiano", "აბგდევზთიკლმნო"], ["devanagari", "अआइईउकखगघचजटडत"], ["tailandés", "กขคงจฉชซญดตถทน"], ["japonés", "あいうえおかきくけこさしすせ"], ["coreano", "가나다라마바사아자차카타파하"], ["chino", "天地人山水火木金土日月大小中"]];
+function alfabetoDe(R) {
+  if (!R) return null; if (R.alf !== undefined) return R.alf; let a = faltan(R, "abcdefghijklm").length < 7 ? null : ALFABETOS.find(([, l]) => faltan(R, l).length <= l.length * .3) || null;
+  // Las de símbolos suelen traer también letras griegas: si la mayoría no son letras, es de adornos
+  if (a) { let l = 0, n = 0; for (const [d, h] of R) for (let c = d; c <= h && n < 5000; c++) if (c > 126) { n++; if (/[\p{L}\p{M}]/u.test(String.fromCodePoint(c))) l++; } if (l < n / 2) a = null; }
+  return R.alf = a;
 }
 // Signos que la fuente sí tiene, para enseñar las de adornos
 function signos(R, n, desde = 0) {

@@ -4,12 +4,11 @@
 const boton=(h,i,t,v)=>`<button class="btn" data-h="${h}"${v!=null?` data-v="${esc(v)}"`:""}>${i||""}${t}</button>`;
 const opcion=(h,i,t,sub,v)=>`<button class="opc" data-h="${h}"${v!=null?` data-v="${esc(v)}"`:""}>${i}<span><b>${t}</b> <span class="det">${sub}</span></span></button>`;
 const nombreArch=s=>s.replace(/[\\/:*?"<>|]+/g,"-").trim().slice(0,80)||"tipografias";
-function baja(n,b){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=n;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+const baja=download; // un Blob ya hecho o un texto
 // Trabajo largo en una ventana, con avance y «Parar»
 let parar=false;
 function avance(tit,txt){parar=false;openSheet(tit,`<p>${txt}</p><progress id="av" max="1" value="0" aria-label="Avance"></progress><p class="hint" id="av-t" role="status">Empezando…</p>`,`<button class="btn block" data-h="para">Parar</button>`);hoja._al=()=>{parar=true};let u=0;return (h,t,x)=>{const a=$("#av");if(!a||Date.now()-u<250&&h<t)return;u=Date.now();a.max=t||1;a.value=h;$("#av-t").textContent=`${num(h)} de ${num(t)}${x||""}`}}
 ACC.para=()=>{parar=true;closeSheet()};
-ACC.cierra=()=>closeSheet();
 
 /* ===================== LISTAS Y ETIQUETAS ===================== */
 function pideNombre(tit,val,ok,fn){
@@ -20,12 +19,14 @@ function pideNombre(tit,val,ok,fn){
 }
 ACC.listaNueva=()=>{const it=ficha&&ficha.it;pideNombre("Nueva lista","","Crear lista",n=>{const id=nuevaLista(n);if(it)ponLista(it,id,1);toast(it?`Guardada en «${n}»`:`Lista «${n}» creada`)})};
 ACC.listaNombre=()=>{const id=ui.sel.id;pideNombre("Cambiar el nombre",LISTAS.get(id),"Guardar",n=>apuntaDato("","lista:"+id,n))};
-ACC.listaBorra=()=>{const id=ui.sel.id,n=LISTAS.get(id);closeSheet();apuntaDato("","lista:"+id,null);ui.sel={t:"todas"};pintaTodo(true);pintaLado();toast(`Lista «${n}» borrada. Las tipografías siguen en su sitio.`,{label:"Deshacer",fn(){apuntaDato("","lista:"+id,n);ui.sel={t:"lista",id};pintaTodo(true);pintaLado()}})};
+ACC.listaBorra=()=>{const id=ui.sel.id,n=LISTAS.get(id);closeSheet();borraLista(id);ui.sel={t:"todas"};pintaTodo(true);pintaLado();toast(`Lista «${n}» borrada. Se puede recuperar en Ajustes.`,{label:"Deshacer",fn(){recuperaLista(id);ui.sel={t:"lista",id};pintaTodo(true);pintaLado()}})};
+ACC.listaVuelve=id=>{const n=BORRADAS.get(id);recuperaLista(id);closeSheet();ui.sel={t:"lista",id};if($("#lista")){pintaTodo(true);pintaLado()}toast(`Lista «${n}» recuperada`)};
+ACC.masEstilos=(v,b)=>{const l=$("#estilos");l.classList.remove("corta");b.hidden=true;const x=l.children[6];x&&x.firstChild.focus()};
 ACC.enLista=(id,b)=>{const it=ficha.it;ponLista(it,id,!enLista(it,id));refrescaFicha();const x=hoja.querySelector(`[data-h="enLista"][data-v="${CSS.escape(id)}"]`);x&&x.focus()};
 ACC.ponEt=()=>{const i=$("#et-n"),v=i.value.trim().replace(/\s+/g," ");if(!v){i.focus();return}const igual=Object.keys(cuentas().e).find(e=>llano(e)===llano(v))||v[0].toUpperCase()+v.slice(1);ponEtiqueta(ficha.it,igual,1);i.value="";refrescaFicha();i.focus()};
 ACC.quitaEt=v=>{ponEtiqueta(ficha.it,v,0);refrescaFicha();$("#et-n").focus()};
 ACC.descartaFicha=(v,b)=>{const it=ficha.it,s=!descartada(it);ponDescarte(it,s);b.querySelector("span").textContent=s?"Recuperar":"Descartar";refrescaFicha();toast(s?"Descartada: ya no saldrá en la lista":"Recuperada")};
-ACC.copiaDatos=()=>download("tipografias-listas-y-notas.json",JSON.stringify({app:KEY,v:2,plano:PLANO}),"application/json");
+ACC.copiaDatos=()=>download("tipografias-listas-y-notas.json",JSON.stringify({app:KEY,v:3,fecha:Date.now(),plano:PLANO}),"application/json");
 ACC.pideCopia=()=>$("#in-copia").click();
 ACC.refr=id=>{closeSheet();refresca(raiz(id))};ACC.olvida=id=>{closeSheet();olvida(raiz(id))};
 ACC.sync=async(id,b)=>{const r=raiz(id);
@@ -40,7 +41,7 @@ function verLetras(){
   openSheet("Ir a la letra",`<div class="abece">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ#"].map(l=>`<button class="btn" data-h="letra" data-v="${hay.get(l)??""}"${hay.has(l)?"":" disabled"}${l==="#"?' aria-label="Números y signos"':""}>${l}</button>`).join("")}</div>`,"");
 }
 ACC.letra=i=>{closeSheet();const l=$("#lista");l.scrollTop=Math.floor(+i/V.cols)*V.alto+(+i?12:0);pintaLista();l.focus()};
-const sinLeer=()=>{const m=new Map();for(const it of ITEMS)for(const f of it.todos)if(!f.fi){const k=f.ca+"|"+f.ek,o=m.get(k);if(!o||(ORD_EXT[f.ext]||0)<(ORD_EXT[o.ext]||0))m.set(k,f)}else m.set(f.ca+"|"+f.ek,null);return [...m.values()].filter(Boolean)};
+const sinLeer=()=>{const m=new Map();for(const it of ITEMS)for(const f of it.todos)if(!f.fi){const k=claveUna(f),o=m.get(k);if(!o||(ORD_EXT[f.ext]||0)<(ORD_EXT[o.ext]||0))m.set(k,f)}else m.set(claveUna(f),null);return [...m.values()].filter(Boolean)};
 function conTodo(fn){const g={...FIL};Object.assign(FIL,{esp:0,flor:0,var:0,vers:0,est:0});filtra();const r=fn();Object.assign(FIL,g);filtra();return r}
 function verFiltros(){
   const n=conTodo(()=>sinLeer().length);
@@ -59,7 +60,7 @@ ACC.fichar=async()=>{
 function verMas(){
   const n=ITEMS.length,s=ui.sel,zs=abiertas().reduce((a,r)=>a+(r.zips||[]).length,0),fam=PREF.fam?varios(n,"familia","familias"):varios(n,"tipografía","tipografías");
   openSheet(`Con «${esc(titulo())}»`,`${n?opcion("bajaLista",IC.baja,"Descargar en un zip",`${fam}, para instalarlas o llevarlas a otro aparato`)+opcion("catalogo",IC.imprime,"Catálogo para imprimir o guardar en PDF",`${fam} con el texto que tengas escrito`):""}
-    ${opcion("informe",IC.copiar,"Informe de copias","Qué archivos están repetidos y cuánto ocupan. No borra nada")}
+    ${opcion("informe",IC.copiar,"Informe de copias","De lo que hay en este apartado, qué está repetido y cuánto ocupa. No borra nada")}
     ${zs?opcion("verZips",IC.carpeta,"Mirar dentro de los .zip",`${varios(zs,"archivo comprimido","archivos comprimidos")} en tus carpetas`):""}
     ${s.t==="nuevas"?opcion("yaVistas",IC.ojo,"Marcar como vistas","Vacía el apartado «Nuevas»"):""}
     ${s.t==="lista"&&s.id!=="fav"?opcion("listaNombre",IC.pluma,"Cambiar el nombre de la lista","")+opcion("listaBorra",IC.quita,"Borrar la lista","Las tipografías siguen en su sitio"):""}`,"");
@@ -72,7 +73,7 @@ function repasa(){if(!ITEMS.length)return;const l=$("#lista"),i=l.scrollTop<V.al
   openSheet("Repasar",`<p id="rp-c" class="hint" role="status"></p><div id="rp-m"></div><p id="rp-a" class="f abc"></p><p id="rp-n"></p>`,`<div class="acciones rp"><button class="btn" data-h="rpAnt">${IC.izq}Anterior <kbd>←</kbd></button><button class="btn" data-h="rpDes">${IC.quita}<span>Descartar</span> <kbd>X</kbd></button><button class="btn" data-h="rpCmp">${IC.compara}<span>Comparar</span> <kbd>C</kbd></button><button class="btn est2" data-h="rpFav">${IC.estrella}Favorita <kbd>F</kbd></button><button class="btn primary" data-h="rpSig">Siguiente <kbd>→</kbd>${IC.chev}</button></div>`,"llena");
   hoja._al=()=>{const r=REP;REP=null;pintaLado();const y=$("#lista").scrollTop;pintaTodo();$("#lista").scrollTop=y;if(r&&(r.fav||r.des))toast(`${varios(r.fav,"favorita","favoritas")} y ${varios(r.des,"descartada","descartadas")} en este repaso`)};pintaRepaso()}
 function pintaRepaso(){
-  const R=REP,it=R.l[R.i],f=it.rep;$("#sh-t").textContent=nomItem(it);$("#rp-c").textContent=`${num(R.i+1)} de ${num(R.l.length)}`;$("#rp-a").textContent="";
+  const R=REP,it=R.l[R.i],f=it.rep;if(hoja._de&&hoja._de.k)hoja._de.k=f.k;$("#sh-t").textContent=nomItem(it);$("#rp-c").textContent=`${num(R.i+1)} de ${num(R.l.length)}`;$("#rp-a").textContent="";
   $("#rp-n").innerHTML=`${esc(donde(f))}${it.estilos>1?` · ${num(it.estilos)} estilos`:""}${descartada(it)?" · <b>Descartada</b>":""}`;
   hoja.querySelector('[data-h="rpFav"]').setAttribute("aria-pressed",esFav(it));hoja.querySelector('[data-h="rpDes"] span').textContent=descartada(it)?"Recuperar":"Descartar";hoja.querySelector('[data-h="rpCmp"] span').textContent=estaFija(it)?"Quitar":"Comparar";
   const m=$("#rp-m");m.className="";m.textContent="";const aqui=()=>REP===R&&R.l[R.i]===it&&m.isConnected;
@@ -104,7 +105,7 @@ ACC.cmpFav=(i,b)=>{const it=FIJAS[i];cambiaFav(it);b.setAttribute("aria-pressed"
 ACC.cmpQuita=i=>{FIJAS.splice(i,1);if(FIJAS.length)pintaComparar();else closeSheet();$("#sh-t")&&$("#sh-t").focus()};
 
 /* ===================== SIGNOS, MUESTRAS DEL AUTOR Y DOCUMENTOS ===================== */
-ACC.masSignos=()=>{const F=ficha,q=$("#fi .signos"),l=signos(F.R,240,F.signos);F.signos+=l.length;q.insertAdjacentHTML("beforeend",l.map(c=>{const h=c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0");return `<button data-h="signo" data-v="${esc(c)}" title="U+${h}" aria-label="Copiar ${c.codePointAt(0)>=0xe000&&c.codePointAt(0)<0xf900?"signo U+"+h:esc(c)}">${esc(c)}</button>`}).join(""));const b=hoja.querySelector('[data-h="masSignos"]');b.hidden=l.length<240};
+ACC.masSignos=()=>{const F=ficha,q=$("#fi-b .signos"),l=signos(F.R,240,F.signos);F.signos+=l.length;q.insertAdjacentHTML("beforeend",l.map(c=>{const h=c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0");return `<button data-h="signo" data-v="${esc(c)}" title="U+${h}" aria-label="Copiar ${c.codePointAt(0)>=0xe000&&c.codePointAt(0)<0xf900?"signo U+"+h:esc(c)}">${esc(c)}</button>`}).join(""));const b=hoja.querySelector('[data-h="masSignos"]');b.hidden=l.length<240};
 ACC.signo=v=>copia(v,"Signo copiado");
 // Las imágenes y los PDF que el autor puso junto a la tipografía (o en la carpeta de encima, si esta es solo «OTF» o «TTF»)
 function indiceExtras(r){
@@ -114,7 +115,7 @@ function indiceExtras(r){
 function extrasDe(it){
   const s=new Set(),vistos=new Set();
   for(const f of it.todos){if(f.z)continue;const r=raiz(f.r),{m,n}=indiceExtras(r);let d=f.p.slice(0,Math.max(0,f.p.lastIndexOf("/")));
-    for(let i=0;i<3;i++){const k=r.id+"/"+d;if(vistos.has(k))break;vistos.add(k);if((n.get(d)||0)<=60&&d)(m.get(d)||[]).forEach(p=>s.add(r.id+"\n"+p));const u=d.split("/").pop();if(!/^[\W\d_]*(otf|ttf|woff2?|web|webfonts?|web ?fonts?|fonts?|desktop|otf ?ttf|opentype|truetype)[\W\d_]*$/i.test(u)||!d.includes("/"))break;d=d.slice(0,d.lastIndexOf("/"))}}
+    for(let i=0;i<3;i++){const k=r.id+"/"+d;if(vistos.has(k))break;vistos.add(k);if((n.get(d)||0)<=60&&d)(m.get(d)||[]).forEach(p=>s.add(r.id+"\n"+p));const u=d.split("/").pop();if(!DE_FORMATO.test(u)||!d.includes("/"))break;d=d.slice(0,d.lastIndexOf("/"))}}
   const l=[...s];return {img:l.filter(p=>EXT_IMG.includes(extDe(p))),doc:l.filter(p=>EXT_DOC.includes(extDe(p)))};
 }
 const extra=x=>{const i=x.indexOf("\n");return porRuta(raiz(x.slice(0,i)),x.slice(i+1))};
@@ -133,7 +134,11 @@ async function bajaZip(its,nom){
   if(p.v&&!lleno)return;hoja._al=null;closeSheet();if(!out.length){toast("No se ha podido leer ninguna");return}
   baja(nombreArch(nom)+".zip",haceZip(out.sort((a,b)=>a.n<b.n?-1:1)));toast(lleno?"El zip ha llegado al máximo (1,5 GB): faltan tipografías. Hazlo por partes.":`Zip con ${varios(out.length,"tipografía","tipografías")}${malas?`; ${num(malas)} no se han podido leer`:""}`);
 }
-ACC.bajaLista=()=>bajaZip(ITEMS.slice(),titulo());
+const MUCHAS=40;
+ACC.bajaLista=()=>{
+  const n=new Set(ITEMS.flatMap(it=>it.todos.map(claveUna))).size;if(n<=MUCHAS){bajaZip(ITEMS.slice(),titulo());return}
+  openSheet("Descargar en un zip",`<p>Son <b>${num(n)}</b> tipografías de «${esc(titulo())}», una por estilo.</p><p class="aviso">Hay que leerlas todas. Las que estén solo en OneDrive o iCloud se descargarán a este ordenador, y puede tardar y ocupar bastante. El zip llega como mucho a 1,5 GB.</p><p class="hint">Si solo quieres unas cuantas, haz antes una lista con ellas.</p>`,`<div class="acciones"><button class="btn" data-close>Cancelar</button>${boton("zipSi",IC.baja,`Descargar las ${num(n)}`)}</div>`)};
+ACC.zipSi=()=>bajaZip(ITEMS.slice(),titulo());
 ACC.bajaFicha=()=>{const it=ficha.it;bajaZip([it],it.rep.fam)};
 
 /* ===================== CATÁLOGO ===================== */
@@ -153,11 +158,11 @@ ACC.ctHaz=async()=>{
 const PAPELES={blanco:["Papel blanco, tinta negra","#ffffff","#16191c"],crema:["Papel crema, tinta sepia","#f5ecd7","#4a2f1b"],negro:["Papel negro, tinta blanca","#141414","#ffffff"],oro:["Papel negro, tinta dorada","#141414","#d9b45b"],nada:["Sin fondo, tinta negra","transparent","#16191c"]};
 let LZ=null;
 ACC.lienzo=()=>{
-  const F=ficha,c=CARG.get(F.f.id);LZ={f:F.f,css:c.css,disp:F.disp||[],ras:new Set(F.ras),ejes:{...F.ejes},t:PREF.texto.trim()||deAdornos(F.it.rep.fam,c.info)||F.it.rep.fam,tam:80,il:1.3,ls:0,al:"center",pa:"blanco",cm:12};const L=LZ,vuelve=F.i;IMPR.add(F.f.id);
+  const F=ficha,c=CARG.get(F.f.id);LZ={f:F.f,css:c.css,info:c.info,disp:F.disp||[],ras:new Set(F.ras),ejes:{...F.ejes},t:PREF.texto.trim()||deAdornos(F.it.rep.fam,c.info)||F.it.rep.fam,tam:80,il:1.3,ls:0,al:"center",pa:"blanco",cm:12};const L=LZ,vuelve=F.i;IMPR.add(F.f.id);
   openSheet("Lienzo · "+esc(F.it.rep.fam),`<label for="lz-t">Texto (puedes usar varias líneas)</label><textarea id="lz-t" data-lz="t" rows="3" spellcheck="false">${esc(L.t)}</textarea>
-   <div id="lz-m" role="img" aria-label="Vista del texto"></div>
-   <div class="dos"><div class="tam eje"><label for="lz-a">Tamaño</label><input type="range" id="lz-a" data-lz="tam" min="20" max="220" value="${L.tam}"></div><div class="tam eje"><label for="lz-i">Entre líneas</label><input type="range" id="lz-i" data-lz="il" min="0.6" max="2.6" step="0.05" value="${L.il}"></div><div class="tam eje"><label for="lz-l">Entre letras</label><input type="range" id="lz-l" data-lz="ls" min="-0.1" max="0.5" step="0.005" value="0"></div>
-   <div><label for="lz-p">Papel y tinta</label><div class="campo"><select id="lz-p" data-lz="pa">${Object.entries(PAPELES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></div></div><div><label for="lz-j">Alineación</label><div class="campo"><select id="lz-j" data-lz="al"><option value="left">Izquierda</option><option value="center" selected>Centro</option><option value="right">Derecha</option></select></div></div><div><label for="lz-c">Ancho del contorno, en cm</label><div class="campo"><input type="text" inputmode="decimal" id="lz-c" data-lz="cm" value="12"></div></div></div>
+   <div id="lz-m" role="region" tabindex="0" aria-label="Vista del texto"></div><p class="hint" id="lz-z"></p><p class="aviso" id="lz-f" role="status" hidden></p>
+   <div class="dos"><div class="tam eje"><label for="lz-a">Tamaño</label><input type="range" id="lz-a" data-lz="tam" min="20" max="220" value="${L.tam}"><output></output></div><div class="tam eje"><label for="lz-i">Entre líneas</label><input type="range" id="lz-i" data-lz="il" min="0.6" max="2.6" step="0.05" value="${L.il}"><output></output></div><div class="tam eje"><label for="lz-l">Entre letras</label><input type="range" id="lz-l" data-lz="ls" min="-0.1" max="0.5" step="0.005" value="0"><output></output></div>
+   <div><label for="lz-p">Papel y tinta</label><div class="campo"><select id="lz-p" data-lz="pa">${Object.entries(PAPELES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select></div></div><div><label for="lz-j">Alineación</label><div class="campo"><select id="lz-j" data-lz="al"><option value="left">Izquierda</option><option value="center" selected>Centro</option><option value="right">Derecha</option></select></div></div><div><label for="lz-c">Ancho del contorno, de 1 a 200 cm</label><div class="campo"><input type="text" inputmode="decimal" id="lz-c" data-lz="cm" value="12" aria-describedby="lz-ce"></div><p class="hint" id="lz-ce" role="status"></p></div></div>
    ${L.disp.length?`<h3>Adornos</h3><div class="tgs">${L.disp.map(r=>`<button class="tog" data-h="lzRas" data-v="${r}" aria-pressed="${L.ras.has(r)}">${nomRas(r)}</button>`).join("")}</div>`:""}
    <p class="hint">«Contorno en SVG» sirve para la Cricut y para programas de dibujo: cada letra sale como un trazado, con el ancho que pongas. Si es letra enlazada, une las letras en Design Space con «Soldar».</p>`,
    `<div class="acciones"><button class="btn" data-h="lzVolver">${IC.izq}Volver</button><button class="btn" data-h="lzPng">${IC.baja}Imagen PNG</button><button class="btn primary" data-h="lzSvg">${IC.pluma}Contorno en SVG</button></div>`,"ancha");
@@ -167,19 +172,25 @@ ACC.lzVolver=()=>{const i=LZ.vuelve;verFicha(i)};
 ACC.lzRas=(r,b)=>{LZ.ras.has(r)?LZ.ras.delete(r):LZ.ras.add(r);b.setAttribute("aria-pressed",LZ.ras.has(r));pintaLienzo()};
 function cambiaLienzo(t){const k=t.dataset.lz;LZ[k]=["tam","il","ls"].includes(k)?+t.value:k==="cm"?parseFloat(t.value.replace(",","."))||0:t.value;pintaLienzo()}
 function estiloLz(css){const L=LZ,p=PAPELES[L.pa],e=Object.entries(L.ejes).map(([t,v])=>`"${t}" ${v}`).join(",");return `font-family:'${css}';font-size:${L.tam}px;line-height:${L.il};letter-spacing:${L.ls}em;text-align:${L.al};color:${p[2]};font-feature-settings:${cssRas(L.disp,L.ras).replace(/"/g,"'")};${e?`font-variation-settings:${e.replace(/"/g,"'")};`:""}white-space:pre;padding:${Math.round(L.tam*.6)}px ${Math.round(L.tam*.7)}px;margin:0;width:max-content;min-width:100%;box-sizing:border-box`}
-function pintaLienzo(){const m=$("#lz-m");m.style.background=PAPELES[LZ.pa][1];m.classList.toggle("cuadros",LZ.pa==="nada");m.innerHTML=`<div style="${estiloLz(LZ.css)}"></div>`;m.firstChild.textContent=LZ.t||" "}
+const cmVale=n=>n>=1&&n<=200;
+// La vista se reduce para que quepa a lo ancho; la imagen y el contorno salen a su tamaño
+function pintaLienzo(){const m=$("#lz-m"),L=LZ,nf=faltan(L.info&&L.info.letras,L.t);
+  $("#lz-a").nextElementSibling.value=L.tam;$("#lz-i").nextElementSibling.value=dec2(L.il);$("#lz-l").nextElementSibling.value=dec2(L.ls);
+  const fa=$("#lz-f");fa.hidden=!nf.length;fa.textContent=nf.length?`⚠ Esta tipografía no tiene: ${nf.join(" ")}. En la imagen se ven con otra letra y en el contorno no salen.`:"";
+  $("#lz-ce").textContent=cmVale(L.cm)?"":"Escribe un número entre 1 y 200.";m.style.background=PAPELES[LZ.pa][1];m.classList.toggle("cuadros",LZ.pa==="nada");m.innerHTML=`<div class="lz-c"><div style="${estiloLz(L.css)}"></div></div>`;const c=m.firstChild,d=c.firstChild;d.textContent=L.t||" ";
+  const w=d.offsetWidth,h=d.offsetHeight,k=Math.min(1,m.clientWidth/w);$("#lz-z").textContent=k<.995?`Se ve reducido al ${Math.round(k*100)} % para que quepa.`:"";
+  if(k<.995){d.style.width=w+"px";d.style.transformOrigin="0 0";d.style.transform=`scale(${k})`;c.style.cssText=`width:${Math.floor(w*k)}px;height:${Math.ceil(h*k)}px;overflow:hidden`}}
 const b64=b=>new Promise(s=>{const r=new FileReader();r.onload=()=>s(r.result.slice(r.result.indexOf(",")+1));r.readAsDataURL(new Blob([b]))});
 ACC.lzPng=async()=>{
-  const L=LZ,d=$("#lz-m").firstChild,w=Math.ceil(d.offsetWidth),h=Math.ceil(d.offsetHeight),k=Math.min(4,12000/Math.max(w,h));toast("Preparando la imagen…");
+  const L=LZ,d=$("#lz-m .lz-c").firstChild,w=Math.ceil(d.offsetWidth),h=Math.ceil(d.offsetHeight),k=Math.min(4,12000/Math.max(w,h));toast("Preparando la imagen…");
   try{
     let b=await bufDe(L.f);if(L.f.ext!=="woff2")try{await new FontFace("prueba",b).load()}catch(e){b=arregla(b)}
     const x=`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><style>@font-face{font-family:'lz';src:url(data:font/ttf;base64,${await b64(b)})}</style><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="${estiloLz("lz")}">${esc(L.t)}</div></foreignObject></svg>`;
     const im=new Image();await new Promise((r,n)=>{im.onload=r;im.onerror=n;im.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(x)});await new Promise(r=>setTimeout(r,150));
     const c=document.createElement("canvas");c.width=w*k;c.height=h*k;const g=c.getContext("2d"),p=PAPELES[L.pa];if(L.pa!=="nada"){g.fillStyle=p[1];g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);
-    const bl=await new Promise(r=>c.toBlob(r,"image/png"));baja(nombreArch(raizNom(L.f)+" - "+L.t.split("\n")[0]).slice(0,60)+".png",bl);toast("Imagen guardada");
+    const bl=await new Promise(r=>c.toBlob(r,"image/png"));baja(nombreArch(L.f.fam+" - "+L.t.split("\n")[0]).slice(0,60)+".png",bl);toast("Imagen guardada");
   }catch(e){toast("No se ha podido hacer la imagen en este navegador")}
 };
-const raizNom=f=>f.fam;
 let tOT=null;const traeOT=()=>tOT=tOT||new Promise((s,n)=>{const e=document.createElement("script");e.src="lib/opentype.min.js";e.onload=()=>s(window.opentype);e.onerror=()=>{tOT=null;n(new Error("lib"))};document.head.append(e)});
 // Cada contorno se cierra con «Z»: sin él, la Cricut puede dejar un corte abierto
 function trazo(cs){const n=x=>+x.toFixed(1);let s="",ab=false;for(const c of cs){if(c.type==="M"){if(ab)s+="Z";s+=`M${n(c.x)} ${n(c.y)}`;ab=true}else if(c.type==="L")s+=`L${n(c.x)} ${n(c.y)}`;else if(c.type==="Q")s+=`Q${n(c.x1)} ${n(c.y1)} ${n(c.x)} ${n(c.y)}`;else if(c.type==="C")s+=`C${n(c.x1)} ${n(c.y1)} ${n(c.x2)} ${n(c.y2)} ${n(c.x)} ${n(c.y)}`;else if(c.type==="Z"){s+="Z";ab=false}}return s+(ab?"Z":"")}
@@ -189,28 +200,34 @@ function contornos(font,L){
   const ras=[...L.ras].filter(r=>L.disp.includes(r)),lig=ras.filter(r=>["liga","dlig","hlig"].includes(r)).flatMap(r=>ot(()=>sub.getLigatures(r,guion))).sort((a,b)=>b.sub.length-a.sub.length),uno=new Map();
   ras.filter(r=>!["liga","dlig","hlig","calt"].includes(r)).forEach(r=>{[...ot(()=>sub.getSingle(r,guion)),...ot(()=>sub.getAlternates(r,guion))].forEach(x=>{const de=Array.isArray(x.sub)?x.sub[0]:x.sub,a=Array.isArray(x.by)?x.by[0]:x.by;if(!uno.has(de))uno.set(de,a)})});
   L.t.split("\n").forEach((t,i)=>{
-    let g=[...t].map(c=>font.charToGlyphIndex(c));
+    let g=[...t].filter(c=>font.charToGlyphIndex(c)>0||!c.trim()).map(c=>font.charToGlyphIndex(c)); // lo que la fuente no tiene se deja fuera: saldría un recuadro
     for(let k=0;k<g.length;k++){const x=lig.find(x=>x.sub.every((s,j)=>g[k+j]===s));if(x)g.splice(k,x.sub.length,x.by)}
     g=g.map(x=>uno.has(x)?uno.get(x):x).map(x=>font.glyphs.get(x));let x=0;const ps=[];
     g.forEach((q,k)=>{ps.push([q,x]);x+=q.advanceWidth||0;if(g[k+1]){let kr=0;try{kr=font.getKerningValue(q,g[k+1])||0}catch(e){}x+=kr+L.ls*un}});lineas.push({ps,w:x,y:i*L.il*un});
   });
   const W=Math.max(...lineas.map(l=>l.w)),out=[];let a=1/0,b=1/0,c=-1/0,d=-1/0;
-  lineas.forEach(l=>{const dx=L.al==="left"?0:L.al==="right"?W-l.w:(W-l.w)/2;l.ps.forEach(([q,x])=>{const p=q.getPath(x+dx,l.y,un,{},font);if(!p.commands.length)return;const z=p.getBoundingBox();a=Math.min(a,z.x1);b=Math.min(b,z.y1);c=Math.max(c,z.x2);d=Math.max(d,z.y2);out.push(trazo(p.commands))})});
-  if(!out.length)throw new Error("nada");const w=c-a,h=d-b,cm=L.cm>0?Math.min(L.cm,200):12;
+  lineas.forEach(l=>{const dx=L.al==="left"?0:L.al==="right"?W-l.w:(W-l.w)/2;l.ps.forEach(([q,x])=>{if(!q.index)return;const p=q.getPath(x+dx,l.y,un,{},font);if(!p.commands.length)return;const z=p.getBoundingBox();a=Math.min(a,z.x1);b=Math.min(b,z.y1);c=Math.max(c,z.x2);d=Math.max(d,z.y2);out.push(trazo(p.commands))})});
+  if(!out.length)throw new Error("nada");const w=c-a,h=d-b,cm=L.cm;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${cm}cm" height="${+(cm*h/w).toFixed(3)}cm" viewBox="${[a,b,w,h].map(x=>+x.toFixed(1)).join(" ")}"><g fill="#000000" fill-rule="nonzero">${out.map(p=>`<path d="${p}"/>`).join("")}</g></svg>`;
 }
 ACC.lzSvg=async()=>{
-  const L=LZ;if(L.f.ext==="woff2"){const o=FUENTES.find(x=>claveUna(x)===claveUna(L.f)&&x.ext!=="woff2");if(!o){toast("De un .woff2 no se pueden sacar contornos. Hace falta el .otf o el .ttf.");return}L.f=o}
+  const L=LZ;if(!cmVale(L.cm)){$("#lz-c").focus();toast("Pon un ancho entre 1 y 200 cm");return}
+  if(!L.t.trim()){$("#lz-t").focus();toast("Escribe antes un texto");return}
+  if(L.f.ext==="woff2"){const o=FUENTES.find(x=>claveUna(x)===claveUna(L.f)&&x.ext!=="woff2");if(!o){toast("De un .woff2 no se pueden sacar contornos. Hace falta el .otf o el .ttf.");return}L.f=o}
   try{const ot=await traeOT(),b=await bufDe(L.f);let font;try{font=ot.parse(b)}catch(e){font=ot.parse(arregla(b))}
-    download(nombreArch(raizNom(L.f)+" - "+L.t.split("\n")[0]).slice(0,60)+".svg",contornos(font,L),"image/svg+xml");toast(`Contorno guardado, de ${String(L.cm||12).replace(".",",")} cm de ancho${L.ras.has("calt")&&L.disp.includes("calt")&&/cswh|calt/.test(L.disp.join())?". Las alternativas según el contexto no se aplican al contorno.":""}`);
-  }catch(e){toast(e.message==="lib"?"Hace falta conexión la primera vez para sacar contornos":"De esta tipografía no se pueden sacar contornos")}
+    download(nombreArch(L.f.fam+" - "+L.t.split("\n")[0]).slice(0,60)+".svg",contornos(font,L),"image/svg+xml");toast(`Contorno guardado, de ${dec2(L.cm)} cm de ancho${L.ras.has("calt")&&L.disp.includes("calt")&&/cswh|calt/.test(L.disp.join())?". Las alternativas según el contexto no se aplican al contorno.":""}`);
+  }catch(e){toast(e.message==="lib"?"Hace falta conexión la primera vez para sacar contornos":e.message==="nada"?"Esta tipografía no tiene ninguno de esos signos":"De esta tipografía no se pueden sacar contornos")}
 };
 
 /* ===================== INFORME DE COPIAS ===================== */
 ACC.informe=async()=>{
-  const s=ui.sel,pre=s.t==="dir"&&s.p?s.p+"/":"",l=FUENTES.filter(f=>!f.z&&(s.t!=="dir"||(f.r===s.r&&f.p.startsWith(pre)))),base=f=>llano(sinExt(f.n).trim().replace(/([^\d\s.]) \d$/,"$1")),M=new Map();
-  l.forEach(f=>{const k=base(f);if(!M.has(k))M.set(k,[]);M.get(k).push(f)});const gs=[...M.values()].filter(g=>g.length>1),fs=gs.flat();
-  if(!fs.length){openSheet("Informe de copias","<p>Aquí no hay archivos repetidos.</p>");return}
+  const s=ui.sel,pre=s.t==="dir"&&s.p?s.p+"/":"",base=f=>llano(sinExt(f.n).trim().replace(/([^\d\s.]) \d$/,"$1")),M=new Map();
+  // De una carpeta o de «Todas», todo; de una lista, una búsqueda o un filtro, lo que se ve (de «Nuevas», también con qué se repiten)
+  let l=FUENTES.filter(f=>!f.z);if((s.t==="todas"||s.t==="dir")&&!ui.q&&!nFil())l=l.filter(f=>s.t!=="dir"||(f.r===s.r&&f.p.startsWith(pre)));else{const ve=new Set(ITEMS.flatMap(it=>it.todos));if(s.t==="nuevas"){const b=new Set([...ve].map(base));l=l.filter(f=>b.has(base(f)))}else l=l.filter(f=>ve.has(f))}
+  // El mismo archivo visto desde dos carpetas añadidas (sin permiso para comprobarlo) no es una copia
+  const sinH=new Set(RAICES.filter(r=>!r.handle).map(r=>r.id)),doble=(a,b)=>a.r!==b.r&&(sinH.has(a.r)||sinH.has(b.r))&&(a.k===b.k||a.k.endsWith("/"+b.k)||b.k.endsWith("/"+a.k));
+  l.forEach(f=>{const k=base(f);if(!M.has(k))M.set(k,[]);const g=M.get(k);if(!g.some(x=>doble(x,f)))g.push(f)});const gs=[...M.values()].filter(g=>g.length>1),fs=gs.flat();
+  const donde=`En «${esc(titulo())}»${ui.q?`, con la búsqueda «${esc(ui.q)}»`:""}`;if(!fs.length){openSheet("Informe de copias",`<p>${donde} no hay archivos repetidos.</p>`);return}
   const di=avance("Informe de copias",`Se mira el tamaño de los ${num(fs.length)} archivos que comparten nombre. No se abren ni se descargan.`),T=new Map(),p={v:false};hoja._al=()=>{p.v=true};
   await porTandas(fs,16,async f=>T.set(f,(await archivo(f)).size),di,()=>p.v);if(p.v)return;hoja._al=null;
   // De cada grupo se conserva la que esté en Favoritos o, si no, la que tenga la ruta más ordenada (con carpeta propia y sin « 2»)
@@ -218,7 +235,7 @@ ACC.informe=async()=>{
   gs.forEach(g=>{const porTam=new Map();g.forEach(f=>{const k=f.ext+T.get(f);if(T.get(f)==null)return;if(!porTam.has(k))porTam.set(k,[]);porTam.get(k).push(f)});const ext=new Set(g.map(f=>f.ext));
     porTam.forEach(c=>{c.sort((a,b)=>mejor(a)-mejor(b));c.forEach((f,i)=>{if(c.length>1){if(i){sobra+=T.get(f);nS++}filas.push([f,i?"Copia":"Conservar"])}else if(ext.size>1){filas.push([f,"Otro formato"]);nF++}})})});
   const cel=x=>/[;"\n]/.test(x)?`"${String(x).replace(/"/g,'""')}"`:/^[=+@-]/.test(x)?"'"+x:x,csv="\ufeff"+[["Tipografía","Estilo","Qué es","Formato","KB","Archivo","Carpeta"],...filas.map(([f,q])=>[f.fam,f.leg,q,f.ext,Math.round(T.get(f)/1024),f.n,f.k.slice(0,f.k.length-f.n.length-1)])].map(r=>r.map(cel).join(";")).join("\r\n");
-  openSheet("Informe de copias",`<p class="cifra"><b>${num(nS)}</b> copias que sobran · <b>${num(Math.round(sobra/1e6))} MB</b></p><p>Son archivos con el mismo nombre y el mismo tamaño que otro. Además, ${varios(nF,"archivo es","archivos son")} la misma tipografía en otro formato.</p><p class="hint">La lista se abre con Excel o Numbers y dice de cada uno si es «Conservar», «Copia» u «Otro formato». La app no borra nada: revísala antes de borrar tú.</p>`,`<button class="btn primary block" id="inf-b">Descargar la lista (CSV)</button>`);
+  openSheet("Informe de copias",`<p class="cifra"><b>${num(nS)}</b> copias que sobran · <b>${num(Math.round(sobra/1e6))} MB</b></p><p>${donde}. Son archivos con el mismo nombre y el mismo tamaño que otro. Además, ${varios(nF,"archivo es","archivos son")} la misma tipografía en otro formato.</p><p class="hint">La lista se abre con Excel o Numbers y dice de cada uno si es «Conservar», «Copia» u «Otro formato». La app no borra nada: revísala antes de borrar tú.</p>`,`<button class="btn primary block" id="inf-b">Descargar la lista (CSV)</button>`);
   $("#inf-b").onclick=()=>download("tipografias-copias.csv",csv,"text/csv;charset=utf-8");
 };
 
@@ -238,8 +255,9 @@ function verAjustes(){
   ${RAICES.length?`<h3>Carpetas</h3><ul class="rutas">${RAICES.map(r=>`<li><span>${esc(limpiaNom(r.nombre))}</span>${r.handle&&r.abierta?`<button class="btn" data-h="refr" data-v="${r.id}">Buscar cambios</button>`:""}<button class="btn" data-h="olvida" data-v="${r.id}">Quitar de la app</button>${r.handle&&r.abierta?`<button class="tog ent" data-h="sync" data-v="${r.id}" aria-pressed="${!!r.sync}">Guardar listas y notas dentro de esta carpeta</button>${r.sync&&r.sinPermiso?`<p class="aviso">Falta tu permiso para escribir. Toca dos veces el botón de arriba para darlo.</p>`:""}`:""}</li>`).join("")}</ul>
   <p class="hint">Si la carpeta está en OneDrive o iCloud, así tienes las mismas listas en todos tus ordenadores. La app solo escribe en una subcarpeta llamada «_muestrario»; tus tipografías no se tocan.</p>`:""}
   ${vj?`<p class="hint">Hay ${varios(vj,"archivo","archivos")} PostScript Type 1 (.pfb), un formato antiguo que los navegadores no pueden mostrar.</p>`:""}
-  <h3>Listas y notas</h3><p class="hint">Se guardan en este navegador. Haz una copia de vez en cuando.</p>
-  <div class="acciones izq"><button class="btn" data-h="copiaDatos">${IC.baja}Descargar copia</button><button class="btn" data-h="pideCopia">${IC.sube}Añadir desde una copia</button></div>
+  <h3>Listas y notas</h3><p class="hint">Se guardan en este navegador. Haz una copia de vez en cuando. Al recuperarla, la app te dice antes qué cambiaría.</p>
+  <div class="acciones izq"><button class="btn" data-h="copiaDatos">${IC.baja}Descargar copia</button><button class="btn" data-h="pideCopia">${IC.sube}Recuperar una copia</button></div>
+  ${BORRADAS.size?`<p class="hint">Listas borradas</p><div class="acciones izq">${[...BORRADAS].map(([id,n])=>boton("listaVuelve",IC.recarga,`Recuperar «${esc(n)}»`,id)).join("")}</div>`:""}
   <h3>Instalar la app</h3>${isStandalone()?`<p class="hint">✓ Ya la estás usando como app instalada.</p>`:`<button class="btn" id="set-install">${IC.movil}Cómo instalarla</button>`}
   <h3>Acerca de</h3><div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Tipografías</b><br><span class="hint">Carlos Moreno Otto</span></div></div>
   <p class="hint">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
@@ -247,11 +265,20 @@ function verAjustes(){
   <h3>Fuentes</h3><p class="hint">Iconos y dibujos propios. Los contornos de las letras se sacan con opentype.js (licencia MIT).</p>
   <h3>Aviso</h3><p class="hint">La app no incluye tipografías: enseña las tuyas. Cada una tiene su licencia; compruébala antes de usarla en un trabajo. La app puede contener errores.</p>
   <h3>Versión</h3><p class="hint">Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
+  <div id="set-ya-h"${nueva?"":" hidden"}><p class="hint">Hay una versión nueva: la <span>${esc(nueva)}</span>.</p><button class="btn primary block" id="set-ya">${IC.recarga}Actualizar ahora</button></div>
   <div class="acciones"><button class="btn" id="set-upd">${IC.recarga}Buscar actualizaciones</button><button class="btn" id="set-nov">${IC.chispas}Ver novedades</button></div><p class="hint" id="upd-msg" role="status"></p></div>`,"");
 }
-const verPrivacidad=()=>openSheet("Privacidad",`<p>La app no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas dentro de esta carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
+const verPrivacidad=()=>openSheet("Privacidad",`<p>La app no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas dentro de esta carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta y lo leído de sus tipografías, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
 async function traeCopia(a){
-  try{const o=JSON.parse(await a.text());if(o.app!==KEY)throw 0;let n=0;
-    if(o.plano)n=junta(PLANO,o.plano);else if(Array.isArray(o.favoritas))o.favoritas.filter(x=>typeof x==="string").forEach(x=>{const c=familiaDe(x.slice(x.lastIndexOf("/")+1)).clave;if(!de(c).l.has("fav")){apuntaDato(c,"l:fav",1);n++}});else throw 0;
-    reindexa();guardaDatos();render();toast(n?`Copia añadida: ${varios(n,"cambio","cambios")}`:"Ya lo tenías todo")}catch(e){toast("Ese archivo no es una copia de esta app")}
+  let o;try{o=JSON.parse(await a.text());if(o.app!==KEY)throw 0;if(!o.plano||typeof o.plano!=="object"){if(!Array.isArray(o.favoritas))throw 0;o.plano={};o.favoritas.filter(x=>typeof x==="string").forEach(x=>o.plano[claveVieja(x.slice(x.lastIndexOf("/")+1))+SEP+"l:fav"]=[1,1])}}catch(e){toast("Ese archivo no es una copia de esta app");return}
+  const c=cambiosDe(o.plano);if(!c.length){closeSheet();toast("Todo está ya como en la copia");return}
+  // Qué vuelve y qué se quita, en palabras
+  const cuenta=(lado)=>{let n=0,m=0,d=0,e=0;const li=[];for(const [k,x,y] of c){const v=lado?y:x,otro=lado?x:y;if(!v||otro&&!(k.split(SEP)[1]==="n"))continue;const [q,t]=k.split(SEP);if(!q){if(t.startsWith("lista:"))li.push(`la lista «${esc(v)}»`)}else if(t==="n"){if(v!==otro)n++}else if(t==="d")d++;else if(t[0]==="e")e++;else m++}
+    return [...li.slice(0,6),n&&varios(n,"nota","notas"),m&&varios(m,"tipografía en una lista","tipografías en listas"),e&&varios(e,"etiqueta","etiquetas"),d&&varios(d,"descartada","descartadas")].filter(Boolean).join(", ")};
+  const vu=cuenta(true),qu=cuenta(false),f=o.fecha||a.lastModified;
+  openSheet("Recuperar una copia",`<p>Copia del ${new Date(f).toLocaleDateString("es-ES",{day:"numeric",month:"long",year:"numeric"})}.</p>${vu?`<p><b>Vuelven:</b> ${vu}.</p>`:""}${qu?`<p><b>Se quitan o cambian</b> (no están así en la copia): ${qu}.</p>`:""}
+    <p class="hint">«Dejarlo como en la copia» sirve para recuperar lo borrado por error. «Añadir solo lo que falta» respeta lo que hayas cambiado después; sirve para juntar dos ordenadores.</p>`,`<div class="acciones"><button class="btn" id="cp-mas">Añadir solo lo que falta</button><button class="btn primary" id="cp-todo">Dejarlo como en la copia</button></div>`);
+  const fin=()=>{closeSheet();if($("#lista")){pintaLado();pintaTodo()}};
+  $("#cp-mas").onclick=()=>{const n=junta(PLANO,o.plano);reindexa();guardaDatos();fin();toast(n?`Copia añadida: ${varios(n,"cambio","cambios")}`:"No faltaba nada: lo de aquí es más reciente")};
+  $("#cp-todo").onclick=()=>{const des=ponCopia(o.plano);fin();toast("Todo está como en la copia",{label:"Deshacer",ms:12000,fn(){des();if($("#lista")){pintaLado();pintaTodo()}}})};
 }

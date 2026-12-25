@@ -1,8 +1,18 @@
 /* Tipografías · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const VERSION = "2.1";
+const VERSION = "3.0";
 // La más nueva arriba; frases cortas.
 const NOVEDADES = [
+  ["3.0", [
+    "Las favoritas, listas, notas y descartes van ahora con la <b>tipografía</b>, no con el nombre del archivo: ya no se mezclan entre dos que se llamen igual ni se quedan a medias en una familia.",
+    "<b>Recuperar una copia</b> te dice qué cambiaría y puede dejarlo todo como estaba. Las listas borradas se recuperan en Ajustes.",
+    "Lo que escribes o marcas se guarda al momento, aunque cierres en seguida.",
+    "Los nombres salen enteros: «Crimson Text», «Playfair Display», «Exo 2». Las de otros alfabetos ya no salen como adornos.",
+    "En la ficha, estilos, listas y nota van arriba. En el móvil, la lista ocupa mucho más: lo demás se abre con la lupa.",
+    "Al volver, la app está donde la dejaste.",
+    "En el <b>lienzo</b>, el texto cabe entero y el contorno para la Cricut deja fuera las letras que la tipografía no tiene, y te avisa.",
+    "Una carpeta que ya está dentro de otra no se añade dos veces, y si OneDrive falla un momento no se pierde nada de la lista."
+  ]],
   ["2.1", ["La app se llama ahora <b>Tipografías</b> (antes Muestrario) y tiene dirección nueva. Tus carpetas, listas, favoritas y notas siguen igual. Si la tenías instalada, vuelve a instalarla desde aquí."]],
   ["2.0.2", ["Si hay otra pestaña abierta con la versión anterior, la app lo dice en lugar de quedarse en blanco."]],
   ["2.0", [

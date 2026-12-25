@@ -1,6 +1,6 @@
 /* Tipografías · estilos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
-:root{--bg:#f3f4f1;--card:#ffffff;--card2:#e7e9e4;--line:#c9cdc5;--text:#16191c;--muted:#53595d;--accent:#16191c;--accent-ink:#16191c;--btn-ink:#ffffff;--pauta:#dfe3dc;--marca:#1c4fa1;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);color-scheme:light}
-:root[data-theme="dark"]{--bg:#121416;--card:#1b1e21;--card2:#282c30;--line:#42484d;--text:#f1f2ee;--muted:#b3b9bd;--accent:#f1f2ee;--accent-ink:#f1f2ee;--btn-ink:#16191c;--pauta:#2b3034;--marca:#a9c6ff;color-scheme:dark}
+:root{--bg:#f3f4f1;--card:#ffffff;--card2:#e7e9e4;--line:#c9cdc5;--borde:#7f8588;--text:#16191c;--muted:#53595d;--accent:#16191c;--accent-ink:#16191c;--btn-ink:#ffffff;--pauta:#dfe3dc;--marca:#1c4fa1;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);color-scheme:light}
+:root[data-theme="dark"]{--bg:#121416;--card:#1b1e21;--card2:#282c30;--line:#42484d;--borde:#767e84;--text:#f1f2ee;--muted:#b3b9bd;--accent:#f1f2ee;--accent-ink:#f1f2ee;--btn-ink:#16191c;--pauta:#2b3034;--marca:#a9c6ff;color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{font-size:calc(16px * var(--fs,1));height:100%}
@@ -12,7 +12,7 @@ h1:focus,h2:focus{outline:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .hint{color:var(--muted);font-size:.9rem;margin:6px 0}
 svg{width:20px;height:20px;flex:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font-weight:600;font-size:.95rem;line-height:1.2;text-decoration:none;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 14px;border:1px solid var(--borde);border-radius:8px;background:var(--card);color:var(--text);font-weight:600;font-size:.95rem;line-height:1.2;text-decoration:none;cursor:pointer}
 .btn.primary{background:var(--accent);color:var(--btn-ink);border-color:var(--accent)}
 .btn.block{width:100%}.btn.ico{width:44px;padding:0;flex:none}.btn:disabled{opacity:.45;cursor:default}
 .btn.grande{min-height:52px;padding:12px 22px;font-size:1.05rem}
@@ -22,7 +22,7 @@ svg{width:20px;height:20px;flex:none}
 .arr{grid-column:1/-1;display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
 .campo{position:relative;display:flex;min-width:0;align-items:center}
 .campo>svg{position:absolute;left:11px;color:var(--muted);pointer-events:none}
-.campo input,.campo select{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:8px;font-size:max(16px,1rem);padding:8px 12px;min-width:0;width:100%}
+.campo input,.campo select{min-height:44px;border:1px solid var(--borde);background:var(--card);border-radius:8px;font-size:max(16px,1rem);padding:8px 12px;min-width:0;width:100%}
 .campo>svg~input{padding-left:38px}
 .campo ::placeholder{color:var(--muted);opacity:1}
 .campo.muestra{flex:1}
@@ -34,8 +34,8 @@ svg{width:20px;height:20px;flex:none}
 #lado{overflow:auto;padding:10px 8px calc(16px + var(--safe-b));border-right:1px solid var(--line);background:var(--bg)}
 #lado h2{font-size:.85rem;color:var(--muted);margin:16px 8px 4px}
 #lado .btn{margin-top:10px}
-.nodo{display:flex;align-items:center;padding-left:calc(var(--n,0) * 12px)}
-.abre{flex:none;width:28px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:6px}
+.nodo{display:flex;align-items:center;padding-left:calc(var(--n,0) * 10px)}
+.abre{flex:none;width:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center;border-radius:6px}
 button.abre{cursor:pointer}.abre svg{width:16px;height:16px;transition:transform .15s}
 .abre[aria-expanded="true"] svg{transform:rotate(90deg)}
 .ir{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;padding:6px 8px;border:0;border-radius:6px;background:none;text-align:left;font-size:.93rem;line-height:1.25;cursor:pointer}
@@ -48,11 +48,11 @@ button.abre{cursor:pointer}.abre svg{width:16px;height:16px;transition:transform
 .barra h1{font-size:1.3rem;line-height:1.2;overflow-wrap:anywhere}
 #cuenta{font-size:.88rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .barra .campo{flex:0 1 220px}
-.tog{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:.93rem;font-weight:600;line-height:1.2;cursor:pointer}
+.tog{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--borde);background:var(--card);font-size:.93rem;font-weight:600;line-height:1.2;cursor:pointer}
 .tog[aria-pressed="true"]{border:2px solid var(--accent);padding:7px 13px}
 .tog[aria-pressed="true"]::before{content:"✓ "}
 .vsw{display:flex}
-.vsw button{width:46px;height:44px;padding:0;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.vsw button{width:46px;height:44px;padding:0;border:1px solid var(--borde);background:var(--card);display:grid;place-items:center;cursor:pointer}
 .vsw button:first-child{border-radius:8px 0 0 8px}.vsw button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
 .vsw button[aria-pressed="true"]{background:var(--accent);color:var(--btn-ink);border-color:var(--accent)}
 #lista{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line);overflow-anchor:none}
@@ -60,7 +60,7 @@ button.abre{cursor:pointer}.abre svg{width:16px;height:16px;transition:transform
 #pliego{position:relative}
 #nada{text-align:center;padding:60px 20px;display:grid;gap:14px;justify-items:center}
 .caja{position:absolute;padding:0 6px 12px}
-.tarj{position:relative;height:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tarj{position:relative;height:100%;background:var(--card);border:1px solid var(--borde);border-radius:8px;overflow:hidden}
 .ver{display:flex;flex-direction:column;width:100%;height:100%;padding:0;border:0;border-radius:7px;background:none;text-align:left;cursor:pointer}
 .ver:focus-visible{outline-offset:-3px}
 @media (hover:hover){.tarj:hover{border-color:var(--text)}}
@@ -116,8 +116,8 @@ dt{color:var(--muted)}dd{overflow-wrap:anywhere}
 .rutas li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0;border-bottom:1px solid var(--pauta);font-size:.9rem}
 .rutas span{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .aviso{border:2px solid var(--text);border-radius:8px;padding:12px}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
-.seg button{flex:1;min-height:44px;padding:4px;border:0;background:none;font-size:.9rem;font-weight:600;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--borde);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{flex:1 1 auto;min-height:44px;padding:4px 6px;border:0;background:none;font-size:.9rem;font-weight:600;cursor:pointer}
 .seg button:focus-visible{outline-offset:-3px}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--btn-ink)}
 .set h3:first-child{margin-top:4px}
@@ -140,14 +140,19 @@ dialog .toast{bottom:calc(84px + var(--safe-b))}
   .mesa .arr .muestra{order:3;flex:1 1 100%}
   .mesa .arr .tam{flex:1}.mesa .arr .tam input{flex:1;width:60px}
   #lado{display:none;border-right:0;grid-row:2;grid-column:1}
-  .cajon #lado{display:block}.cajon .mesa main{display:none}
-  .barra .tit{flex:1 1 50%}.barra .vsw{order:1}.barra .campo{order:2;flex:1 1 170px}.barra #fam{order:3}
+  .cajon #lado{display:block}
+  /* con el cajón abierto, la zona principal y su título siguen ahí para el lector de pantalla */
+  .cajon .mesa main{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cajon .mesa main>:not(.barra),.cajon .barra>:not(.tit){display:none}
+  .barra{flex-wrap:nowrap;gap:8px}.barra .tit{flex:1}
+  #utiles{display:none}.abierto .barra{flex-wrap:wrap}.abierto #utiles{display:flex;flex-wrap:wrap;gap:8px;order:9;flex:1 1 100%}
+  #utiles .campo{flex:1 1 100%}#plega[aria-expanded="true"]{border:2px solid var(--accent)}
+  .acciones.tres{gap:6px}.acciones.tres .btn{flex:1 1 auto;padding:9px 8px;gap:5px}.acciones.tres .btn:not(#fi-fav) svg{display:none}
 }
 .est.fij{right:48px}
 .est.fij[aria-pressed="true"]{background:var(--accent);color:var(--btn-ink)}
 .est.fij[aria-pressed="true"] svg{fill:none}
 .det em{font-style:normal;font-weight:700;color:var(--text)}
-textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-size:max(16px,1rem);resize:vertical}
+textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--borde);border-radius:8px;background:var(--card);color:inherit;font:inherit;font-size:max(16px,1rem);resize:vertical}
 .sheet-body label{display:block;font-weight:600;font-size:.93rem;margin:12px 0 4px}
 .sheet-body .tam label{margin:0}
 .dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:4px 20px;align-items:end}
@@ -173,7 +178,7 @@ button.etq{min-height:44px;cursor:pointer;color:inherit}.etq svg{width:14px;heig
 .signos{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px;margin-bottom:10px}
 .signos button{height:56px;padding:0;border:1px solid var(--pauta);border-radius:6px;background:var(--card);font-family:inherit;font-size:28px;line-height:54px;overflow:hidden;cursor:pointer}
 .carteles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
-.cartel{height:130px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden;cursor:pointer}
+.cartel{height:130px;padding:0;border:1px solid var(--borde);border-radius:8px;background:var(--card);overflow:hidden;cursor:pointer}
 .cartel img{width:100%;height:100%;object-fit:cover;display:block}.cartel img:not([src]){visibility:hidden}
 .abece{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}.abece .btn{padding:0;min-height:52px;font-size:1.15rem}
 .opc{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 8px;border:0;border-bottom:1px solid var(--pauta);background:none;text-align:left;cursor:pointer}
@@ -198,6 +203,21 @@ kbd{font-family:inherit;font-weight:600;font-size:.8rem;line-height:1;border:1px
   .ct{margin-top:14px;display:grid;gap:4px 24px}.ct.c2{grid-template-columns:318px 318px}
   .ci{break-inside:avoid;border-top:1px solid #999;padding:4px 0 8px}.ci .mu{border:0;padding:0}.ci b{display:block;font-size:9.5pt}.ci small{display:block;font-size:8pt;color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:318px}
 }
-@media (max-width:899px){kbd{display:none}.acciones.rp .btn{flex:1 1 30%;padding:8px}.barra .tit{flex:1 1 100%!important}.barra #mas{order:1;margin-left:auto}.barra #rep,.barra #fil{order:1}.barra .vsw{order:0!important}}
+@media (max-width:899px){kbd{display:none}.acciones.rp .btn{flex:1 1 30%;padding:8px}}
 @media (max-width:899px) and (max-height:520px){.barra .tit{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#utiles{display:contents}
+@media (max-width:899px){#utiles{display:none}.abierto #utiles{display:flex}}
+@media (max-width:374px){.barra #rep{font-size:0;gap:0;width:44px;padding:0;flex:none}}
+.cab-m{margin-top:4px!important}
+#aj{position:relative}#aj.hay::after{content:"!";position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--btn-ink);font-weight:700;font-size:13px;line-height:20px;text-align:center}
+output{min-width:2.6rem;text-align:right;font-variant-numeric:tabular-nums;font-size:.88rem}
+.tit .hint{margin:2px 0 0}
+.estilos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:0 16px}
+.estilos.corta li:nth-child(n+7){display:none}
+.estilos+.btn{margin-top:10px}
+#fi-b>:first-child,#fi-b h3:first-child{margin-top:22px}
+#lz-m:focus-visible{outline-offset:-3px}
+.dos .eje label{width:auto;flex:1}.dos .eje input{flex:1 1 90px;min-width:0}
+#lz-ce:empty{display:none}
+@media (max-width:899px){.arr .tam output{display:none}.arr .tam{min-width:0}}

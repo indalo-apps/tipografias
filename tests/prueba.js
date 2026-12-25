@@ -34,7 +34,7 @@ const monta = (pg, c) => pg.evaluate(async c => {
     await pg.click("#fam"); await listo(pg, 9); si("sin familias, juntando la copia « 2»", /^9 tipografías · 10 archivos$/.test(await pg.locator("#cuenta").innerText())); await pg.click("#fam");
     await pg.click('.ir:has-text("Favoritos")'); await listo(pg, 1); eq("carpeta", await pg.locator("#titulo").innerText(), "Favoritos"); si("carpeta filtra", /^1 familia · 2 archivos$/.test(await pg.locator("#cuenta").innerText()));
     await pg.fill("#q", "gam"); await pg.waitForSelector("#q-todas"); await pg.click("#q-todas"); await listo(pg, 1); eq("busca en todas", await pg.locator(".pie b").allInnerTexts(), ["Gamma Swsh"]);
-    await pg.click(".est[data-fav]"); await pg.waitForTimeout(400); eq("favorita guardada", await pg.evaluate(() => PLANO["gammaswsh\tl:fav"][0]), 1);
+    await pg.click(".est[data-fav]"); await pg.waitForTimeout(400); eq("favorita guardada", await pg.evaluate(() => PLANO["~gammaswsh\tl:fav"][0]), 1);
     await pg.click(".ver"); await pg.waitForSelector("#fi .enorme"); await pg.click('[data-ras="swsh"]'); si("enciende las florituras", /"swsh"( 1)?(,|$)/.test(await pg.evaluate(() => document.querySelector("#fi .f").style.fontFeatureSettings)));
     await accesible(pg, "ficha"); await pg.keyboard.press("Escape"); await pg.fill("#q", ""); await pg.click('.ir:has-text("Todas")'); await listo(pg, 8);
     await pg.click('.caja:has(b:text-is("Alfa")) .ver'); await pg.waitForSelector("#fi .enorme"); eq("estilos sin repetir", await pg.locator("[data-est] .det").allInnerTexts(), ["Regular", "Negrita"]); eq("dónde está, con la copia", await pg.locator("[data-ruta]").count(), 2);
@@ -53,17 +53,17 @@ const monta = (pg, c) => pg.evaluate(async c => {
     await pg.click("#otra"); await listo(pg, 5);
     const tarj = n => pg.locator(`.caja:has(b:text-is("${n}"))`), cuenta = () => pg.locator("#cuenta").innerText(), cierra = async () => { await pg.keyboard.press("Escape"); await pg.waitForSelector("#sheet", { state: "hidden" }); };
     eq("la de adornos enseña sus signos", (await tarj("Adornos Extras").locator(".mu").innerText()).replace(/\s/g, ""), "★♥✿❦");
-    si("etiqueta sacada de la carpeta", /Muy buena/.test(await tarj("Kappa").locator(".det").innerText()));
+    si("etiqueta sacada de la carpeta", /Muy buena/.test(await tarj("Kappa Real").locator(".det").innerText()));
     // Al volver a la lista, la familia toma su nombre de verdad
     await pg.click('.ir:has-text("Todas")'); await listo(pg, 5); eq("nombre real de la familia", await tarj("Kappa Real").count(), 1);
-    await tarj("Kappa Real").locator(".ver").click(); await pg.waitForSelector("#fi .enorme"); eq("estilo en castellano", await pg.locator("#fi dd").nth(1).innerText(), "Seminegrita cursiva");
+    await tarj("Kappa Real").locator(".ver").click(); await pg.waitForSelector("#fi .enorme"); eq("estilo en castellano", await pg.locator("#fi-d dd").nth(1).innerText(), "Seminegrita cursiva");
     await pg.waitForFunction(() => document.querySelector("[data-cartel]")?.naturalWidth === 1 || (document.querySelector("[data-cartel]")?.scrollIntoView(), false)); ok++; eq("licencia a mano", await pg.locator('[data-h="docu"]').innerText(), "licencia.txt");
     await pg.fill("#et-n", "para títulos"); await pg.press("#et-n", "Enter"); await pg.fill("#nota", "Probar en la Joy"); await pg.click('#sheet [data-h="listaNueva"]'); await pg.fill("#nl-n", "Cricut"); await pg.press("#nl-n", "Enter"); await pg.waitForSelector("#fi .enorme");
     eq("queda en la lista nueva", await pg.locator('[data-h="enLista"]:has-text("Cricut")').getAttribute("aria-pressed"), "true"); eq("la nota se conserva", await pg.inputValue("#nota"), "Probar en la Joy"); await pg.click('#d-sg summary'); await pg.waitForSelector(".signos button"); await accesible(pg, "ficha 2.0"); await cierra();
     await pg.click('.ir:has-text("Cricut")'); await listo(pg, 1); si("lista filtra", /^1 familia/.test(await cuenta())); await pg.click("#d-et summary"); await pg.click('.ir:has-text("Para títulos")'); await listo(pg, 1); eq("etiqueta filtra", await pg.locator("#titulo").innerText(), "Para títulos"); await pg.click('.ir:has-text("Todas")');
     await pg.fill("#q", "joy"); await pg.waitForFunction(() => /^1 familia /.test(document.querySelector("#cuenta").textContent)); ok++; await pg.fill("#q", "prueba"); await pg.waitForFunction(() => /^5 familias/.test(document.querySelector("#cuenta").textContent)); ok++; await pg.fill("#q", ""); await pg.waitForTimeout(350); await listo(pg, 5);
     // Copias: mismo nombre, tamaño distinto
-    await tarj("Alfa").locator(".ver").click(); await pg.waitForSelector("#fi .enorme"); await pg.click('[data-est]:has-text("Negrita")'); await pg.waitForFunction(() => /versión distinta/.test(document.querySelector("#fi .rutas")?.innerText)); ok++; await cierra();
+    await tarj("Alfa").locator(".ver").click(); await pg.waitForSelector("#fi .enorme"); await pg.click('[data-est]:has-text("Negrita")'); await pg.waitForFunction(() => /versión distinta/.test(document.querySelector("#fi-d .rutas")?.innerText)); ok++; await cierra();
     // Repasar con teclas
     await pg.click("#rep"); await pg.waitForSelector("#rp-m.mu"); await accesible(pg, "repasar"); await pg.keyboard.press("x"); await pg.keyboard.press("f"); await pg.keyboard.press("ArrowRight"); eq("va por la tercera", await pg.locator("#rp-c").innerText(), "3 de 5"); await cierra(); await listo(pg, 4);
     await pg.waitForFunction(() => /^4 familias/.test(document.querySelector("#cuenta").textContent)); ok++; /* la lista se repinta un instante después de cerrar */ eq("y sale en Descartadas", await pg.locator('.ir:has-text("Descartadas") i').innerText(), "1");
@@ -84,7 +84,7 @@ const monta = (pg, c) => pg.evaluate(async c => {
     await pg.click("#aj"); await pg.click('[data-h="sync"]'); await pg.waitForSelector('[data-h="sync"][aria-pressed="true"]'); await accesible(pg, "ajustes 2.0"); await cierra();
     const otro = await pg.evaluate(async () => { const d = await (await (await navigator.storage.getDirectory()).getDirectoryHandle("Tipos")).getDirectoryHandle("_muestrario"), n = []; for await (const k of d.keys()) n.push(k); const w = await (await d.getFileHandle("datos-otropc12.json", { create: true })).createWritable(); await w.write(JSON.stringify({ app: "muestrario", v: 2, plano: { "beta\tl:fav": [1, Date.now() + 5], "kappa\tn": ["vieja", 5] } })); await w.close(); return n.length; }); eq("un archivo por ordenador", otro, 1);
     await monta(pg, { "Nueva-Regular.ttf": T("Alfa-Regular.ttf") }); await pg.reload(); await listo(pg, 5); await pg.waitForSelector('.ir:has-text("Nuevas")'); eq("nuevas", await pg.locator('.ir:has-text("Nuevas") i').innerText(), "1");
-    await pg.waitForFunction(() => PLANO["beta\tl:fav"]?.[0] === 1); eq("lo de aquí, más reciente, se queda", await pg.evaluate(() => PLANO["kappa\tn"][0]), "Probar en la Joy"); eq("tras recargar sigue el nombre real", await tarj("Kappa Real").count(), 1); eq("y lo del zip", await pg.evaluate(() => FUENTES.filter(f => f.z).length), 1);
+    await pg.waitForFunction(() => PLANO["beta\tl:fav"]?.[0] === 1); eq("lo de aquí, más reciente, se queda", await pg.evaluate(() => de(FUENTES.find(f => f.n === "Kappa-SmbdIt.ttf").clave).n), "Probar en la Joy"); eq("tras recargar sigue el nombre real", await tarj("Kappa Real").count(), 1); eq("y lo del zip", await pg.evaluate(() => FUENTES.filter(f => f.z).length), 1);
     eq("sin errores 2.0", errs, []); await ctx.close(); }
 
   // Quien viene de la 1.0 conserva la carpeta y las favoritas
@@ -101,7 +101,7 @@ const monta = (pg, c) => pg.evaluate(async c => {
   // Móvil, con archivos sueltos y letra muy grande
   { const { ctx, pg } = await nuevo({ viewport: { width: 390, height: 844 }, hasTouch: true }); await pg.setInputFiles("#in-files", ["Alfa-Regular.ttf", "Beta-Regular.ttf"].map(n => path.join(__dirname, "tipos", n))); await listo(pg, 2);
     await cap(pg, "4-movil"); await pg.click("#rep"); await pg.waitForTimeout(500); await cap(pg, "5-movil"); await pg.keyboard.press("Escape"); await pg.click(".ver"); await pg.waitForTimeout(500); await cap(pg, "6-movil"); await pg.keyboard.press("Escape"); await pg.evaluate(() => { PREF.fs = "xl"; applyLook(); pintaLista(true); }); await pg.waitForTimeout(300); eq("no se sale de ancho", await pg.evaluate(() => document.documentElement.scrollWidth), 390);
-    const peq = await pg.evaluate(() => [...document.querySelectorAll("button,select,input:not([hidden])")].filter(x => { const r = x.getBoundingClientRect(); return r.width && r.height < 43.5; }).map(x => x.id || x.className)); eq("44 px", peq, []);
-    await pg.click("#cajon"); si("cajón de carpetas", await pg.locator("#lado").isVisible()); await accesible(pg, "móvil, carpetas", ["landmark-one-main", "page-has-heading-one"]); await pg.click('.ir:has-text("Favoritas")'); si("vuelve a la lista", await pg.locator("#nada").isVisible()); await ctx.close(); }
+    const peq = await pg.evaluate(() => [...document.querySelectorAll("button,select,input:not([hidden])")].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5); }).map(x => x.id || x.className)); eq("44 px", peq, []);
+    await pg.click("#cajon"); si("cajón de carpetas", await pg.locator("#lado").isVisible()); await accesible(pg, "móvil, carpetas"); await pg.click('.ir:has-text("Favoritas")'); si("vuelve a la lista", await pg.locator("#nada").isVisible()); await ctx.close(); }
   await br.close(); srv.close(); console.log(ok + " correctas"); if (fallos.length) { console.error("FALLOS:\n- " + fallos.join("\n- ")); process.exit(1); }
 })();

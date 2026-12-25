@@ -1,0 +1,1 @@
+{ "name": "muestrario", "private": true, "scripts": { "test": "node tests/prueba.js", "sellar": "node herramientas/sellar.js" } }

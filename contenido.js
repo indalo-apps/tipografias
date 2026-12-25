@@ -1,8 +1,20 @@
 /* Muestrario · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const VERSION = "1.0";
+const VERSION = "2.0";
 // La más nueva arriba; frases cortas.
 const NOVEDADES = [
+  ["2.0", [
+    "<b>Repasar</b>: una a una en grande, con las teclas → siguiente, F favorita y X descartar. Las descartadas dejan de salir.",
+    "<b>Comparar</b> hasta cuatro con el mismo texto.",
+    "<b>Listas</b> propias además de las favoritas, y notas y etiquetas. Las notas que ya pones en las carpetas, como «(muy buena)», salen solas como etiquetas.",
+    "<b>Filtros</b>: con eñes y tildes, con florituras, variables, con versalitas o con varios estilos. También se busca por autor.",
+    "En cada tipografía: <b>muestras del autor</b>, licencia, todos los signos y el alfabeto con cada adorno.",
+    "<b>Lienzo</b> para probar un texto de varias líneas y guardarlo como imagen o como contorno en SVG para la Cricut.",
+    "En «···»: descargar en zip, catálogo para imprimir, informe de copias y mirar dentro de los .zip.",
+    "Los trazos ya no se cortan, las fuentes de adornos enseñan sus signos y los nombres y estilos se entienden mejor.",
+    "En Ajustes puedes guardar tus listas y notas dentro de la propia carpeta, para tenerlas en todos tus ordenadores.",
+    "Las listas y favoritas valen ahora para la familia entera, aunque el archivo cambie de carpeta."
+  ]],
   ["1.0", [
     "Primera versión: elige una carpeta y mira todas sus tipografías con tu texto, sin instalar nada."
   ]]

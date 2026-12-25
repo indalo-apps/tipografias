@@ -12,20 +12,42 @@ const PESO = { hairline: 100, thin: 100, th: 100, ultralight: 200, extralight: 2
 const CURSIVA = ["italic", "ital", "it", "ita", "itl", "italica", "oblique", "obl", "slanted", "slant", "kursiv", "inclined"];
 const OTRAS = ["semi", "extra", "ext", "extended", "extd", "extnd", "ex", "wide", "wd", "cond", "condensed", "cn", "cnd", "narrow", "nar", "compressed", "comp", "xcond", "xcn", "scn", "expanded", "capt", "caption", "disp", "display", "subh", "subhead", "text", "sc", "osf", "lf", "tf", "smallcaps", "caps", "exp", "expert", "tab", "webfont", "web", "otf", "ttf", "woff", "variablefont", "variable", "vf", "wght", "opsz", "wdth", "copy", "copia", "x", "font", "fonts"];
 const ESTILO = new Set([...Object.keys(PESO), ...CURSIVA, ...OTRAS]);
-const trozos = s => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").split(/[\s_\-.,()[\]+]+/).filter(Boolean);
+const trozos = s => s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").replace(/(\D|^)([1-9]00)([A-Za-z])/g, "$1$2 $3").split(/[\s_\-.,()[\]+]+/).filter(Boolean);
+const claveDe = fam => llano(fam).replace(/[^\p{L}\p{N}]/gu, "") || llano(fam);
+const esEstilo = x => ESTILO.has(x.toLowerCase()) || /^[1-9]00$/.test(x);
+
+/* ----- Estilo en castellano a partir de sus palabras («Smbd It Capt» → «Seminegrita cursiva para pies») ----- */
+const NOM_PESO = [[100, "Fina"], [200, "Extraligera"], [300, "Ligera"], [350, "Semiligera"], [380, "Libro"], [400, ""], [500, "Media"], [600, "Seminegrita"], [700, "Negrita"], [800, "Extranegrita"], [850, "Pesada"], [900, "Negra"], [950, "Ultranegra"]];
+const REGLAS = [
+  [/ (?:extra|ultra|x) ?(?:bold|bd|bld) /, 800], [/ (?:extra|ultra|x) ?(?:light|lt|lig) /, 200], [/ (?:semi|demi) ?(?:bold|bd|bld) /, 600], [/ (?:extra|ultra|x) ?(?:black|blk) /, 950], [/ semi ?(?:light|lt|lig) /, 350],
+  [/ (?:semi ?(?:condensed|cond|cn|cnd)|scn) /, "semicondensada"], [/ (?:(?:extra|ultra|x) ?(?:condensed|cond|cn|cnd)|xcn|xcond) /, "extracondensada"], [/ semi ?(?:extended|expanded|extd|ext|ex) /, "semiextendida"], [/ (?:extra|ultra|x) ?(?:extended|expanded|extd|ext|ex) /, "extraextendida"],
+  [/ (?:condensed|cond|cn|cnd) /, "condensada"], [/ (?:extended|expanded|extd|extnd|ext|ex|wide|wd) /, "extendida"], [/ (?:narrow|nar) /, "estrecha"], [/ (?:compressed|comp) /, "comprimida"],
+  [/ (?:caption|capt) /, "para pies"], [/ (?:display|disp) /, "para titulares"], [/ (?:subhead|subh) /, "para subtítulos"], [/ (?:smallcaps|sc) /, "versalitas"], [/ caps /, "mayúsculas"], [/ osf /, "números antiguos"], [/ lf /, "números alineados"], [/ (?:tf|tab) /, "números tabulares"], [/ (?:expert|exp) /, "signos expertos"], [/ (?:variable|variablefont|vf) /, "variable"]
+];
+function estiloDe(pals) {
+  let j = " " + pals.map(x => x.toLowerCase()).filter(x => !/^(otf|ttf|woff|web|webfont|font|fonts|copy|copia|wght|wdth|opsz|text|\d)$/.test(x)).join(" ") + " ", peso = 0; const otros = [];
+  for (const [re, v] of REGLAS) if (re.test(j)) { j = j.replace(re, " "); if (typeof v === "number") peso = peso || v; else otros.push(v); }
+  let cursiva = false; const raros = [];
+  for (const x of j.split(" ").filter(Boolean)) { if (CURSIVA.includes(x)) cursiva = true; else if (PESO[x]) peso = peso || PESO[x]; else if (/^[1-9]00$/.test(x)) peso = peso || +x; else raros.push(x); }
+  return arma(peso, cursiva, otros, raros);
+}
+function arma(p, cursiva, otros, raros) {
+  const peso = p || 400, n = NOM_PESO.reduce((a, b) => Math.abs(b[0] - peso) < Math.abs(a[0] - peso) ? b : a);
+  const leg = [n[1], ...otros.filter(x => /ada$|ida$|echa$/.test(x)), cursiva ? "cursiva" : "", ...otros.filter(x => !/ada$|ida$|echa$/.test(x)), ...raros].filter(Boolean).join(" ") || "Regular";
+  return { peso, dado: !!p, cursiva, otros, raros, raro: otros.length + raros.length, leg: leg[0].toUpperCase() + leg.slice(1), ek: [n[0], cursiva ? "i" : "", ...otros.concat(raros).sort()].join(" ").trim() };
+}
+// Separa «Garamond Premr Pro» de «Smbd It Capt»
+function parte(texto) {
+  const t = trozos(texto), est = []; let n = t.length;
+  // «Archer-BoldItal-Pro»: la marca Pro o Std va detrás del estilo
+  if (n > 2 && /^(pro|std)$/i.test(t[n - 1]) && esEstilo(t[n - 2])) { const m = t.pop(); n--; let k = n; while (k > 1 && esEstilo(t[k - 1])) k--; t.splice(k, 0, m); n++; }
+  while (n > 1 && (esEstilo(t[n - 1]) || (/^\d$/.test(t[n - 1]) && esEstilo(t[n - 2] || "")) || (est.length && /^[2-9][3-8]$/.test(t[n - 1])))) { n--; if (!/^[2-9][3-8]$/.test(t[n])) est.unshift(t[n]); }
+  return { fam: t.slice(0, n).join(" "), est };
+}
 function familiaDe(archivo) {
   // El « 2» o « 3» del final lo pone el Mac al copiar: es la misma tipografía
-  const base = sinExt(archivo).trim().replace(/([^\d\s.]) \d$/, "$1"), t = trozos(base), est = [];
-  let n = t.length;
-  // «Archer-BoldItal-Pro»: la marca Pro o Std va detrás del estilo
-  if (n > 2 && /^(pro|std)$/i.test(t[n - 1]) && ESTILO.has(t[n - 2].toLowerCase())) { const m = t.pop(); n--; let k = n; while (k > 1 && ESTILO.has(t[k - 1].toLowerCase())) k--; t.splice(k, 0, m); n++; }
-  while (n > 1 && (ESTILO.has(t[n - 1].toLowerCase()) || (/^\d$/.test(t[n - 1]) && ESTILO.has((t[n - 2] || "").toLowerCase())))) { n--; est.unshift(t[n]); }
-  const fam = t.slice(0, n).join(" ") || base, bajos = est.map(x => x.toLowerCase());
-  let peso = 400; const j = bajos.join(" ");
-  if (/\b(extra|ultra) ?(bold|bd)/.test(j)) peso = 800; else if (/\b(extra|ultra) ?(light|lt)/.test(j)) peso = 200; else if (/\b(semi|demi) ?(bold|bd)/.test(j)) peso = 600;
-  else for (const b of bajos) if (PESO[b]) { peso = PESO[b]; break; }
-  const cursiva = bajos.some(b => CURSIVA.includes(b)), raro = bajos.filter(b => OTRAS.includes(b) && !["otf", "ttf", "woff", "text", "web", "webfont"].includes(b)).length;
-  return { fam, clave: llano(fam).replace(/[^\p{L}\p{N}]/gu, "") || llano(fam), estilo: est.filter(x => !/^(otf|ttf|woff|webfont|\d)$/i.test(x)).join(" ") || "Regular", peso, cursiva, raro };
+  const base = sinExt(archivo).trim().replace(/([^\d\s.]) \d$/, "$1"), { fam: f, est } = parte(base), fam = f || base;
+  return { fam, clave: claveDe(fam), ...estiloDe(est) };
 }
 
 // Nombres de archivo que no dicen nada (LT_53740, TMSC____): al abrirlos se enseña su nombre de verdad
@@ -79,7 +101,9 @@ function analiza(buf) {
     glifos: seguro(() => v.getUint16(T.maxp[0] + 4), 0),
     letras: seguro(() => letras(v, T.cmap), null),
     rasgos: seguro(() => rasgos(v, T.GSUB), []),
-    ejes: seguro(() => ejes(v, T.fvar), [])
+    ejes: seguro(() => ejes(v, T.fvar), []),
+    peso: seguro(() => v.getUint16(T["OS/2"][0] + 4), 0),
+    cursiva: seguro(() => !!(v.getUint16(T["OS/2"][0] + 62) & 1), false)
   };
 }
 function nombres(v, t) {
@@ -155,3 +179,23 @@ function ejes(v, t) {
 }
 const CASTELLANO = "ñÑáéíóúüÁÉÍÓÚÜ¿¡";
 const faltan = (R, txt) => [...new Set([...txt])].filter(c => c.trim() && !tiene(R, c.codePointAt(0)));
+
+/* ----- Ficha: lo que se guarda de cada archivo abierto, para nombres, filtros y búsqueda ----- */
+const FLORES = ["swsh", "cswh", "salt", "hist", "titl", "init", "fina", "ornm", "dlig"];
+const nombreVale = n => !!n && n.length > 1 && !/^(untitled|new ?font|my ?font|font ?name|fontname|undefined|unknown|regular|normal|font ?\d*)/i.test(n) && /\p{L}/u.test(n);
+function haceFicha(k, info, bytes) {
+  const x = { k, s: bytes || 0 }; if (!info) return x;
+  const n = info.nombres, R = info.letras;
+  x.F = n[16] || n[1] || ""; x.S = n[17] || n[2] || ""; x.T = n[16] ? 1 : 0; x.a = [n[9], n[8]].filter(Boolean).join(" · ").slice(0, 120);
+  x.p = info.peso; x.i = info.cursiva ? 1 : 0; x.r = info.rasgos.join(","); x.v = info.ejes.length; x.g = info.glifos;
+  x.e = R ? (faltan(R, CASTELLANO).length ? 0 : 1) : 2; return x;
+}
+// Signos que la fuente sí tiene, para enseñar las de adornos
+function signos(R, n, desde = 0) {
+  const out = []; let i = 0;
+  for (const [a, z] of R) for (let c = a; c <= z; c++) {
+    if (c < 33 || (c > 126 && c < 161) || c === 173 || (c >= 0x2000 && c < 0x2010) || c === 0xfeff || c === 0xfffd || c === 0xf020) continue;
+    if (i++ < desde) continue; out.push(String.fromCodePoint(R.simbolo && c >= 0xf000 && c < 0xf100 ? c - 0xf000 : c)); if (out.length >= n) return out;
+  }
+  return out;
+}

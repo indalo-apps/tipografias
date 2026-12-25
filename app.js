@@ -9,10 +9,8 @@ const varios=(n,u,v)=>num(n)+" "+(n===1?u:v);
 const PREF=Object.assign({theme:"auto",fs:"m",texto:"",tam:44,vista:"cuad",fam:true},store.get(KEY+".pref",{}));
 if(typeof PREF.texto!=="string")PREF.texto="";PREF.tam=Math.min(120,Math.max(18,+PREF.tam||44));
 const savePref=()=>store.set(KEY+".pref",PREF);
-let FAV=new Set((Array.isArray(store.get(KEY+".fav",[]))?store.get(KEY+".fav",[]):[]).filter(x=>typeof x==="string"));
-function guardaFav(){if(!store.set(KEY+".fav",[...FAV]))toast("No se han podido guardar las favoritas en este navegador")}
 const ui={sel:{t:"todas"},q:"",abre:new Set(),cajon:false};
-let ITEMS=[],ORDEN=[],ficha=null;
+let ITEMS=[],ficha=null;const FIJAS=[];
 
 function toast(msg,act){const t=$("#toast"),sp=document.createElement("span");sp.textContent=msg;t.replaceChildren(sp);t.classList.remove("act");
   if(act){const b=document.createElement("button");b.className="toast-act";b.textContent=act.label;b.addEventListener("click",()=>{t.classList.remove("on");act.fn()});t.append(b);t.classList.add("act")}
@@ -56,24 +54,37 @@ const IC={
   chispas:ic('<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"/>'),
   mail:ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>'),
   movil:ic('<rect x="7" y="2.500" width="10" height="19" rx="2"/><path d="M11 18.500h2"/>'),
+  compara:ic('<rect x="3" y="5" width="7.500" height="14" rx="1.500"/><rect x="13.500" y="5" width="7.500" height="14" rx="1.500"/>'),
+  quita:ic('<circle cx="12" cy="12" r="8.500"/><path d="M6 18L18 6"/>'),
+  marca:ic('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.500" cy="8.500" r="1.200"/>'),
+  filtro:ic('<path d="M4 6h16M7 12h10M10 18h4"/>'),
+  puntos:ic('<circle cx="5" cy="12" r="1.200"/><circle cx="12" cy="12" r="1.200"/><circle cx="19" cy="12" r="1.200"/>'),
+  ojo:ic('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>'),
+  papel:ic('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),
+  imprime:ic('<path d="M7 8V3h10v5M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/>'),
+  pluma:ic('<path d="M4 20l3-9 8-8 6 6-8 8z"/><path d="M4 20l7-7"/>'),
   copiar:ic('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>')
 };
 
 /* ===================== VENTANAS ===================== */
 const hoja=$("#sheet");
+const AVISO=$("#toast"); // vive dentro de la ventana abierta: hay que sacarlo antes de vaciarla
 function openSheet(title,body,foot,clase){
-  hoja.className=clase||"";
-  hoja.innerHTML=`<div class="sheet-cab"><h2 id="sh-t" tabindex="-1">${title}</h2><button class="xbtn" data-close aria-label="Cerrar">${IC.equis}</button></div>
+  if(hoja._al){const al=hoja._al;hoja._al=null;al()}ficha=null;hoja.className=clase||"";
+  document.body.append(AVISO);hoja.innerHTML=`<div class="sheet-cab"><h2 id="sh-t" tabindex="-1">${title}</h2><button class="xbtn" data-close aria-label="Cerrar">${IC.equis}</button></div>
     <div class="sheet-body" tabindex="0" role="region" aria-labelledby="sh-t">${body}</div>${foot===""?"":`<div class="sheet-foot">${foot||`<button class="btn primary block" data-close>Entendido</button>`}</div>`}`;
-  if(!hoja.open)hoja.showModal();const h=$("#sh-t");h&&h.focus();
+  if(!hoja.open)hoja.showModal();hoja.append(AVISO);const h=$("#sh-t");h&&h.focus();
 }
-function closeSheet(){if(hoja.open)hoja.close()}
-hoja.addEventListener("close",()=>{ficha=null;hoja.innerHTML="";document.body.append($("#toast"))});
+// Lo que haya que hacer al cerrar se hace en el momento: el aviso «close» llega después, cuando puede haber ya otra ventana abierta
+function alCerrar(){const al=hoja._al;hoja._al=null;ficha=null;document.body.append(AVISO);hoja.innerHTML="";if(al)al()}
+function closeSheet(){if(hoja.open){hoja.close();alCerrar()}}
+hoja.addEventListener("close",()=>{if(!hoja.open&&hoja.innerHTML)alCerrar()});
 hoja.addEventListener("click",e=>{if(e.target===hoja||e.target.closest("[data-close]"))closeSheet()});
 
 /* ===================== CARPETAS ABIERTAS ===================== */
-const limpiaNom=s=>s.replace(/^[\s\-–—_.]+|[\s\-–—_.]+$/g,"")||s;
+const limpiaNom=s=>s.replace(/!$/,"").replace(/^[\s\-–—_.]+|[\s\-–—_.]+$/g,"")||s;
 const abiertas=()=>RAICES.filter(r=>r.abierta);
+function alCambiarDatos(){if($("#lista")){pintaLado();pintaTodo()}}
 async function abreCarpeta(){
   if(!PUEDE_CARPETAS){$("#in-dir").click();return}
   let h;try{h=await showDirectoryPicker({id:"tipografias",mode:"read"})}catch(e){if(e.name!=="AbortError")toast("Este navegador no ha dejado abrir la carpeta");return}
@@ -81,36 +92,41 @@ async function abreCarpeta(){
 }
 async function entra(h){
   for(const r of RAICES)if(r.handle&&await r.handle.isSameEntry(h).catch(()=>false)){r.abierta?refresca(r):reabre(r);return}
-  const r={id:"r"+Date.now().toString(36)+RAICES.length,nombre:h.name,handle:h,abierta:true};RAICES.push(r);ui.sel={t:"dir",r:r.id,p:""};ui.abre.add(r.id+"/");
+  const r={id:"r"+Date.now().toString(36)+RAICES.length,nombre:h.name,handle:h,abierta:true,extras:[],zips:[],enzip:{},nuevas:{}};RAICES.push(r);ui.sel={t:"dir",r:r.id,p:""};ui.abre.add(r.id+"/");
   await refresca(r);
 }
 async function reabre(r){
-  let ok=false;try{ok=await r.handle.queryPermission({mode:"read"})==="granted"||await r.handle.requestPermission({mode:"read"})==="granted"}catch(e){}
+  const modo={mode:r.sync?"readwrite":"read"};let ok=false;
+  try{ok=await r.handle.queryPermission(modo)==="granted"||await r.handle.requestPermission(modo)==="granted";if(!ok&&r.sync)ok=await r.handle.queryPermission({mode:"read"})==="granted"}catch(e){}
   if(!ok){toast("Hace falta tu permiso para volver a leer la carpeta");return}
   abreGuardada(r);refresca(r);
 }
-function abreGuardada(r){r.abierta=true;if(r.rutas){r.rutas.forEach(p=>apunta(r,p));r.rutas=null}ui.abre.add(r.id+"/");if(ui.sel.t==="dir"&&!raiz(ui.sel.r))ui.sel={t:"todas"};ordena();render()}
+function abreGuardada(r){r.abierta=true;if(r.rutas){r.rutas.forEach(p=>apunta(r,p));r.rutas=null;apuntaZips(r)}ui.abre.add(r.id+"/");if(ui.sel.t==="dir"&&!raiz(ui.sel.r))ui.sel={t:"todas"};ordena();render()}
+const UN_MES=30*864e5;
 async function refresca(r){
-  if(r.contando!=null)return;r.contando=0;render();
+  if(r.contando!=null)return;r.contando=0;render();if(r.sync)leeCarpeta(r);
   const x=await recorre(r,n=>{r.contando=n;const e=$("#cuenta");if(e)e.textContent=`Buscando tipografías… ${num(n)}`});
-  r.contando=null;r.viejas=x.viejas;
-  if(!RAICES.includes(r))return;
-  const antes=new Map(FUENTES.filter(f=>f.r===r.id).map(f=>[f.p,f]));
-  if(!x.rutas.length&&x.malas&&antes.size){toast("No se ha podido leer la carpeta. ¿Está conectada?");render();return}
+  r.contando=null;r.viejas=x.viejas;if(!RAICES.includes(r))return;
+  const antes=new Set(FUENTES.filter(f=>f.r===r.id&&!f.z).map(f=>f.p)),ya=antes.size>0;
+  if(!x.rutas.length&&x.malas&&ya){toast("No se ha podido leer la carpeta. ¿Está conectada?");render();return}
+  r.extras=x.extras;r.zips=x.zips;r._x=null;for(const z in r.enzip)if(!x.zips.includes(z))delete r.enzip[z];
   // Se conservan las que siguen; solo se añaden las nuevas y se quitan las que ya no están
-  const hay=new Set(x.rutas);let quita=0;
-  for(let i=FUENTES.length-1;i>=0;i--){const f=FUENTES[i];if(f.r===r.id&&!hay.has(f.p)){suelta(f.id);f.r=null;quita++}}
-  if(quita){const q=FUENTES.filter(f=>f.r);FUENTES.length=0;q.forEach(f=>FUENTES.push(f))}
-  x.rutas.forEach(p=>{if(!antes.has(p))apunta(r,p)});
+  const hay=new Set(x.rutas),q=FUENTES.filter(f=>{const ok=f.r!==r.id||(f.z?!!r.enzip[f.z.zp]:hay.has(f.p));if(!ok)suelta(f.id);return ok});
+  if(q.length!==FUENTES.length){FUENTES.length=0;q.forEach(f=>FUENTES.push(f))}
+  const hoy=Date.now();r.nuevas=r.nuevas||{};for(const p in r.nuevas)if(!hay.has(p)||hoy-r.nuevas[p]>UN_MES)delete r.nuevas[p];
+  let n=0;x.rutas.forEach(p=>{if(!antes.has(p)){if(ya){r.nuevas[p]=hoy;n++}apunta(r,p)}});
   if(x.malas)toast(x.malas===1?"Una subcarpeta no se ha podido leer":`${num(x.malas)} subcarpetas no se han podido leer`);
+  else if(n)toast(n===1?"Hay una tipografía nueva":`Hay ${num(n)} archivos nuevos`,{label:"Ver",fn(){ui.sel={t:"nuevas"};pintaLado();pintaTodo(true)}});
   ordena();render();DB.pon(r);
 }
-function deArchivos(lista){
+function deArchivos(lista,abrir){
   const fs=[...lista].filter(a=>vale(a.name));if(!fs.length){toast("Ahí no hay tipografías (.otf, .ttf, .ttc, .woff o .woff2)");return}
-  const rel=fs[0].webkitRelativePath,nombre=rel?rel.split("/")[0]:"Archivos sueltos",r={id:"r"+Date.now().toString(36)+RAICES.length,nombre,abierta:true,files:new Map()};
-  fs.forEach((a,i)=>{let p=a.webkitRelativePath?a.webkitRelativePath.split("/").slice(1).join("/"):a.name;if(r.files.has(p))p=i+"/"+p;r.files.set(p,a)});
-  r.viejas=[...lista].filter(a=>extDe(a.name)==="pfb").length;RAICES.push(r);r.files.forEach((_,p)=>apunta(r,p));
-  ui.sel={t:"dir",r:r.id,p:""};ui.abre.add(r.id+"/");ordena();render();
+  const rel=fs[0].webkitRelativePath,nombre=rel?rel.split("/")[0]:"Archivos sueltos",ruta=a=>a.webkitRelativePath?a.webkitRelativePath.split("/").slice(1).join("/"):a.name;
+  const r={id:"r"+Date.now().toString(36)+RAICES.length,nombre,abierta:true,files:new Map(),enzip:{},nuevas:{}};
+  fs.forEach((a,i)=>{let p=ruta(a);if(r.files.has(p))p=i+"/"+p;r.files.set(p,a)});const fp=[...r.files.keys()];
+  const otros=rel?[...lista].filter(a=>!a.name.startsWith("._")&&!vale(a.name)):[],de=x=>otros.filter(a=>x.includes(extDe(a.name))).map(a=>{r.files.set(ruta(a),a);return ruta(a)});
+  r.extras=de([...EXT_IMG,...EXT_DOC]);r.zips=de(["zip"]);r.viejas=[...lista].filter(a=>extDe(a.name)==="pfb").length;
+  RAICES.push(r);fp.forEach(p=>apunta(r,p));ui.sel={t:"dir",r:r.id,p:""};ui.abre.add(r.id+"/");ordena();render();if(abrir&&ITEMS.length)verFicha(0);
 }
 function olvida(r){quitaFuentes(r.id);RAICES.splice(RAICES.indexOf(r),1);if(r.handle)DB.quita(r.id);if(ui.sel.r===r.id)ui.sel={t:"todas"};ordena();render();toast(`«${limpiaNom(r.nombre)}» ya no está en la app. Tus archivos siguen en su sitio.`)}
 
@@ -118,33 +134,67 @@ function olvida(r){quitaFuentes(r.id);RAICES.splice(RAICES.indexOf(r),1);if(r.ha
 const COL=new Intl.Collator("es",{numeric:true,sensitivity:"base"});
 const ORD_EXT={otf:0,ttf:1,ttc:2,otc:2,woff2:3,woff:4};
 const nota=f=>Math.abs(f.peso-400)+(f.cursiva?1000:0)+f.raro*300+(ORD_EXT[f.ext]||0);
-function ordena(){ORDEN=FUENTES.slice();const m=new Map();ORDEN.forEach(f=>{if(!m.has(f.fam))m.set(f.fam,0)});
-  [...m.keys()].sort(COL.compare).forEach((k,i)=>m.set(k,i));ORDEN.sort((a,b)=>m.get(a.fam)-m.get(b.fam)||a.peso-b.peso||a.cursiva-b.cursiva||a.raro-b.raro||a.id-b.id)}
-const claveUna=f=>f.clave+"|"+llano(f.estilo).replace(/[^a-z0-9]/g,"");
+// Con lo que dicen los archivos ya abiertos se corrigen nombres y familias; lo aprendido de uno vale para los de su mismo nombre
+function aplicaFichas(){
+  fichasNuevas=false;const alias=new Map(),real=x=>x.T?x.F:parte(x.F).fam;
+  for(const f of FUENTES){const x=f.fi;if(x&&x.F&&nombreVale(x.F)&&!enClave(f)&&!esEstilo(f.ca)&&!alias.has(f.ca))alias.set(f.ca,real(x))}
+  for(const f of FUENTES){
+    const x=f.fi,propio=x&&x.F&&nombreVale(x.F),R=propio?real(x):alias.get(f.ca);if(!R||f.ap===x&&f.R===R)continue;f.R=R;f.ap=x;
+    f.fam=R;f.clave=claveDe(R);
+    if(propio){const o=familiaDe(f.n),s=estiloDe([...(x.T?[]:parte(x.F).est),...trozos(x.S||"")]);let e=o.ek==="400"&&s.ek!=="400"||s.dado&&s.raro<=o.raro&&o.peso===400?s:o;
+      if(e.peso===400&&!e.dado&&x.p>=100&&x.p<=950&&x.p!==400&&!e.raro)e=arma(x.p,e.cursiva||!!x.i,e.otros,e.raros);
+      f.peso=e.peso;f.cursiva=e.cursiva;f.raro=e.raro;f.leg=e.leg;f.ek=e.ek}
+    ponBusca(f);
+  }
+}
+let ORDEN=[];
+function ordena(){aplicaFichas();ORDEN=FUENTES.slice();const m=new Map();ORDEN.forEach(f=>{if(!m.has(f.fam))m.set(f.fam,0)});
+  const let0=s=>/^\p{L}/u.test(s)?0:1;[...m.keys()].sort((a,b)=>let0(a)-let0(b)||COL.compare(a,b)).forEach((k,i)=>m.set(k,i));ORDEN.sort((a,b)=>m.get(a.fam)-m.get(b.fam)||a.peso-b.peso||a.cursiva-b.cursiva||a.raro-b.raro||a.id-b.id);
+  const e=new Map();for(const f of ORDEN)if(f.et)f.et.forEach(x=>{if(!e.has(x))e.set(x,new Set());e.get(x).add(f.ca)});ETS=e}
+let ETS=new Map();
+const claveUna=f=>f.clave+"|"+f.ek;
+const FIL={esp:0,flor:0,var:0,vers:0,est:0,ext:""},FILTROS=[["esp","Con eñes y tildes",x=>x.e===1],["flor","Con florituras o alternativas",x=>FLORES.some(r=>(x.r||"").includes(r))||/ss\d\d/.test(x.r||"")],["var","Variables",x=>x.v>0],["vers","Con versalitas",x=>/smcp|c2sc/.test(x.r||"")]];
+const nFil=()=>FILTROS.filter(f=>FIL[f[0]]).length+(FIL.est?1:0)+(FIL.ext?1:0);
 function filtra(){
-  const s=ui.sel,ps=llano(ui.q).split(/\s+/).filter(Boolean),pre=s.t==="dir"&&s.p?s.p+"/":"",M=new Map();
+  const s=ui.sel,ps=llano(ui.q).split(/\s+/).filter(Boolean),pre=s.t==="dir"&&s.p?s.p+"/":"",M=new Map(),et=s.t==="etiq"?s.e:null;
   for(const f of ORDEN){
+    const x=IDX.get(f.ca);
+    if(s.t==="desc"){if(!x||!x.d)continue}else if(x&&x.d&&s.t!=="lista")continue;
     if(s.t==="dir"&&(f.r!==s.r||(pre&&!f.p.startsWith(pre))))continue;
-    if(s.t==="fav"&&!FAV.has(f.k))continue;
-    if(ps.length&&!ps.every(w=>f.q.includes(w)))continue;
-    const k=PREF.fam?f.clave:claveUna(f);let it=M.get(k);if(!it)M.set(k,it={k,todos:[],rep:f});it.todos.push(f);if(nota(f)<nota(it.rep))it.rep=f;
+    if(s.t==="lista"&&(!x||!x.l.has(s.id)))continue;
+    if(s.t==="nuevas"&&!f.nv)continue;
+    if(et&&!(f.et&&f.et.includes(et))&&!(x&&x.e.has(et)))continue;
+    if(FIL.ext&&f.ext!==FIL.ext)continue;
+    if(ps.length&&!ps.every(w=>f.q.includes(w)||(x&&(llano(x.n).includes(w)||[...x.e].some(e=>llano(e).includes(w))))))continue;
+    const k=PREF.fam?f.clave:claveUna(f);let it=M.get(k);if(!it)M.set(k,it={k,todos:[],rep:f,cas:new Set()});it.todos.push(f);it.cas.add(f.ca);if(nota(f)<nota(it.rep))it.rep=f;
   }
   ITEMS=[...M.values()];
   for(const it of ITEMS)it.estilos=PREF.fam?new Set(it.todos.map(claveUna)).size:1;
+  FIL.sin=0;const fs=FILTROS.filter(f=>FIL[f[0]]);
+  if(fs.length)ITEMS=ITEMS.filter(it=>{const xs=it.todos.filter(f=>f.fi).map(f=>f.fi);if(!xs.length){FIL.sin++;return false}return fs.every(f=>xs.some(f[2]))});
+  if(FIL.est)ITEMS=ITEMS.filter(it=>it.estilos>=4);
   return ITEMS.reduce((a,i)=>a+i.todos.length,0);
 }
-const esFav=it=>it.todos.some(f=>FAV.has(f.k));
-function cambiaFav(it){if(esFav(it))it.todos.forEach(f=>FAV.delete(f.k));else FAV.add(it.rep.k);guardaFav();cuentaFav()}
-function cuentaFav(){const e=$("#n-fav");if(e)e.textContent=num(FUENTES.reduce((a,f)=>a+FAV.has(f.k),0))}
-
+const esFav=it=>enLista(it,"fav");
+function cambiaFav(it){ponLista(it,"fav",!esFav(it));cuentaListas()}
 // El texto, con lo que la fuente no tiene recuadrado (así no engaña la letra de repuesto del navegador)
 function muestra(txt,info){
   const R=info&&info.letras;if(!R)return esc(txt);
   return [...txt].map(c=>!c.trim()||tiene(R,c.codePointAt(0))?esc(c):`<span class="falta">${esc(c)}</span>`).join("");
 }
-const nomItem=it=>PREF.fam?it.rep.fam:it.rep.fam+(it.rep.estilo==="Regular"?"":" "+it.rep.estilo);
-const texto=it=>PREF.texto.trim()?PREF.texto:nomItem(it);
+const nomItem=it=>PREF.fam?it.rep.fam:it.rep.fam+(it.rep.leg==="Regular"?"":" "+it.rep.leg);
+// Si la fuente es de adornos y no tiene casi ninguna letra del texto, se enseñan los signos que sí tiene
+function deAdornos(t,info){const R=info&&info.letras;if(!R)return null;const l=[...t].filter(c=>c.trim());return l.length&&faltan(R,t).length>new Set(l).size/2?signos(R,8).join(" ")||null:null}
+const textoDe=(nom,info)=>{const t=PREF.texto.trim()?PREF.texto:nom;return deAdornos(t,info)||t};
 const donde=f=>{const p=f.p.split("/");p.pop();return p.length?limpiaNom(p[p.length-1]):limpiaNom(raiz(f.r).nombre)};
+const CV=document.createElement("canvas").getContext("2d");
+// Mide la tinta de verdad y encoge o mueve la muestra para que no se corte ningún trazo; todas apoyan en la misma línea
+function encaja(mu,txt,css,info,tam,alto){
+  const s=document.createElement("span");s.innerHTML=muestra(txt,info);s.style.fontFamily=`"${css}"`;mu.replaceChildren(s);
+  const ancho=(mu.clientWidth||280)-28;CV.font=`${tam}px "${css}"`;const m=CV.measureText(txt),l=Math.max(0,m.actualBoundingBoxLeft),r=Math.max(m.actualBoundingBoxRight,1),a=Math.max(m.actualBoundingBoxAscent,1),d=Math.max(m.actualBoundingBoxDescent,0);
+  const k=Math.max(.3,Math.min(1,ancho/(l+r),(alto-8)/(a+d))),base=alto>tam*2?(alto+(a-d)*k)/2:Math.min(alto-4-d*k,Math.max(a*k+4,alto*.68)),nat=alto/2+(m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)*k/2;
+  s.style.fontSize=tam*k+"px";s.style.lineHeight=alto+"px";s.style.transform=`translate(${(l*k).toFixed(1)}px,${(base-nat).toFixed(1)}px)`;
+}
 
 /* ----- Cuadrícula virtual: solo existen en la página las tarjetas que se ven ----- */
 const V={cols:1,alto:160,nodos:new Map()};
@@ -153,32 +203,36 @@ function mide(){
   V.cols=PREF.vista==="lista"?1:Math.max(1,Math.floor(w/Math.max(250,PREF.tam*6.2)));V.alto=Math.round(PREF.tam*1.75+rem*4.1+12);
   $("#pliego").style.height=Math.ceil(ITEMS.length/V.cols)*V.alto+24+"px";
 }
+const letraDe=it=>{const c=llano(it.rep.fam)[0]||"#";return c>="a"&&c<="z"?c.toUpperCase():"#"};
 function pintaLista(vacia){
   const l=$("#lista"),g=$("#pliego");if(!l)return;
   if(vacia){V.nodos.clear();g.innerHTML=""}
   mide();
-  const a=Math.max(0,Math.floor(l.scrollTop/V.alto)-1)*V.cols,z=Math.min(ITEMS.length,(Math.ceil((l.scrollTop+l.clientHeight)/V.alto)+1)*V.cols);
+  const f0=Math.floor(l.scrollTop/V.alto),a=Math.max(0,f0-1)*V.cols,z=Math.min(ITEMS.length,(Math.ceil((l.scrollTop+l.clientHeight)/V.alto)+1)*V.cols);
   for(const [i,n] of V.nodos)if((i<a||i>=z)&&!n.contains(document.activeElement)){n.remove();V.nodos.delete(i)}
-  for(let i=a;i<z;i++){let n=V.nodos.get(i);if(!n){n=tarjeta(i);V.nodos.set(i,n);const s=[...g.children].find(x=>+x.dataset.i>i);g.insertBefore(n,s||null)}coloca(n,i)}
+  for(let i=a;i<z;i++){let n=V.nodos.get(i);if(!n){n=tarjeta(i);V.nodos.set(i,n);const s=[...g.children].find(x=>+x.dataset.i>i);g.insertBefore(n,s||null)}coloca(n,i);if(n._pide)n._pide()}
+  const it=ITEMS[Math.min(ITEMS.length-1,Math.ceil(l.scrollTop/V.alto)*V.cols)];if(it)$("#az b").textContent=letraDe(it);$("#az").hidden=ITEMS.length<60;
 }
 function coloca(n,i){n.style.left=`calc(12px + (100% - 24px) * ${(i%V.cols)/V.cols})`;n.style.width=`calc((100% - 24px) / ${V.cols})`;n.style.top=12+Math.floor(i/V.cols)*V.alto+"px";n.style.height=V.alto+"px"}
 function tarjeta(i){
   const it=ITEMS[i],f=it.rep,n=document.createElement("div");n.className="caja";n.dataset.i=i;n.setAttribute("role","listitem");n.setAttribute("aria-setsize",ITEMS.length);n.setAttribute("aria-posinset",i+1);
-  const est=PREF.fam&&it.estilos>1?` · ${num(it.estilos)} estilos`:"";
-  n.innerHTML=`<div class="tarj"><button class="ver" data-ver="${i}"><span class="mu" aria-hidden="true"></span><span class="pie"><b>${esc(nomItem(it))}</b><span class="det">${esc(donde(f))}${est}<span class="avi"></span></span></span></button>
-    <button class="est" data-fav="${i}" aria-pressed="${esFav(it)}" aria-label="Favorita: ${esc(nomItem(it))}">${IC.estrella}</button></div>`;
+  const est=PREF.fam&&it.estilos>1?` · ${num(it.estilos)} estilos`:"",ets=[...new Set([...propias(it),...deCarpeta(it)])],nt=notaDe(it);
+  n.innerHTML=`<div class="tarj"><button class="ver" data-ver="${i}"><span class="mu" aria-hidden="true"></span><span class="pie"><b>${esc(nomItem(it))}</b><span class="det">${ets.length?`<em>${esc(ets.slice(0,2).join(", "))}</em> · `:""}${nt?"con nota · ":""}${esc(donde(f))}${est}<span class="avi"></span></span></span></button>
+    <button class="est fij" data-fija="${i}" aria-pressed="${estaFija(it)}" aria-label="Comparar: ${esc(nomItem(it))}">${IC.compara}</button><button class="est" data-fav="${i}" aria-pressed="${esFav(it)}" aria-label="Favorita: ${esc(nomItem(it))}">${IC.estrella}</button></div>`;
   const mu=n.querySelector(".mu"),av=n.querySelector(".avi");
   const di=c=>{
-    if(c.estado==="lista"){n.classList.remove("esp");const nm=c.info&&c.info.nombres,real=enClave(f)&&nm&&(nm[16]||nm[1]);
-      if(real&&real!==f.fam){f.fam=real;f.q+=" "+llano(real);n.querySelector(".pie b").textContent=nomItem(it);n.querySelector(".est").setAttribute("aria-label","Favorita: "+nomItem(it))}mu.style.fontFamily=`"${c.css}"`;mu.innerHTML=muestra(texto(it),c.info);const x=c.info&&faltan(c.info.letras,"ñáéíóú");av.textContent=x&&x.length?(x.includes("ñ")?" · sin ñ":" · sin tildes"):""}
+    if(c.estado==="lista"){n.classList.remove("esp");if(enClave(f)&&f.fi&&nombreVale(f.fi.F)&&f.R!==f.fi.F){f.fam=f.fi.F;n.querySelector(".pie b").textContent=nomItem(it);n.querySelector("[data-fav]").setAttribute("aria-label","Favorita: "+nomItem(it))}
+      encaja(mu,textoDe(nomItem(it),c.info),c.css,c.info,PREF.tam,PREF.tam*1.75);const x=c.info&&faltan(c.info.letras,"ñáéíóú");av.textContent=c.info&&deAdornos("abcdefghij",c.info)?" · adornos":x&&x.length?(x.includes("ñ")?" · sin ñ":" · sin tildes"):""}
     else if(c.estado==="mal"){n.classList.remove("esp");mu.className="mu mal";mu.textContent=c.error}
     else{n.classList.add("esp");mu.textContent=c.lento?"Trayéndola de la nube…":""}
   };
-  n.classList.add("esp");const ya=CARG.get(f.id);
-  if(ya&&ya.estado==="lista")pide(f,di);else setTimeout(()=>{if(n.isConnected)pide(f,di,()=>n.isConnected)},110);
+  n.classList.add("esp");const vive=()=>n.isConnected;
+  // La muestra se mide, así que se pide cuando la tarjeta ya está en la página
+  n._pide=()=>{n._pide=null;const ya=CARG.get(f.id);if(ya&&ya.estado==="lista")pide(f,di,vive);else setTimeout(()=>{if(vive())pide(f,di,vive)},110)};
   return n;
 }
-enUso=id=>{if(ficha&&ficha.it.todos.some(f=>f.id===id))return true;for(const i of V.nodos.keys())if(ITEMS[i]&&ITEMS[i].rep.id===id)return true;return false};
+const IMPR=new Set();
+enUso=id=>{if(IMPR.has(id))return true;if(ficha&&ficha.it.todos.some(f=>f.id===id))return true;if(FIJAS.some(it=>it.rep.id===id))return true;for(const i of V.nodos.keys())if(ITEMS[i]&&ITEMS[i].rep.id===id)return true;return false};
 
 /* ===================== PANTALLA ===================== */
 function arbol(){
@@ -187,18 +241,27 @@ function arbol(){
   const H=new Map();for(const k of N.keys()){const i=k.indexOf("/"),r=k.slice(0,i),p=k.slice(i+1);if(!p)continue;const j=p.lastIndexOf("/"),pk=r+"/"+(j<0?"":p.slice(0,j));if(!H.has(pk))H.set(pk,[]);H.get(pk).push(p.slice(j+1))}
   const rama=(r,p,nom,niv)=>{
     const k=r+"/"+p,hs=H.get(k)||[],ab=ui.abre.has(k),act=ui.sel.t==="dir"&&ui.sel.r===r&&ui.sel.p===p;
-    return `<li><div class="nodo" style="--n:${niv}">${hs.length?`<button class="abre" data-abre="${esc(k)}" aria-expanded="${ab}" aria-label="Subcarpetas de ${esc(limpiaNom(nom))}">${IC.chev}</button>`:`<span class="abre"></span>`}<button class="ir" data-dir="${esc(k)}"${act?' aria-current="true"':""} title="${esc(nom)}"><span>${esc(limpiaNom(nom))}</span><i>${num(N.get(k)||0)}</i></button></div>${ab&&hs.length?`<ul>${hs.sort((a,b)=>COL.compare(limpiaNom(a),limpiaNom(b))).map(h=>rama(r,(p?p+"/":"")+h,h,niv+1)).join("")}</ul>`:""}</li>`};
+    return `<li><div class="nodo" style="--n:${niv}">${hs.length?`<button class="abre" data-abre="${esc(k)}" aria-expanded="${ab}" aria-label="Subcarpetas de ${esc(limpiaNom(nom))}">${IC.chev}</button>`:`<span class="abre"></span>`}<button class="ir" data-dir="${esc(k)}"${act?' aria-current="true"':""} title="${esc(nom)}"><span>${esc(limpiaNom(nom))}</span> <i>${num(N.get(k)||0)}</i></button></div>${ab&&hs.length?`<ul>${hs.sort((a,b)=>COL.compare(limpiaNom(a),limpiaNom(b))).map(h=>rama(r,(p?p+"/":"")+h,h,niv+1)).join("")}</ul>`:""}</li>`};
   return abiertas().map(r=>rama(r.id,"",r.nombre,0)).join("");
 }
+const mismaSel=(a,b)=>["t","r","p","id","e"].every(k=>(a[k]||"")===(b[k]||""));
+function filaSel(s,i,x,n){return `<li><div class="nodo"><button class="ir gr" data-sel="${esc(JSON.stringify(s))}"${mismaSel(ui.sel,s)?' aria-current="true"':""}>${i||""}<span>${esc(x)}</span> <i${s.t==="lista"?` data-nl="${esc(s.id)}"`:""}>${n}</i></button></div></li>`}
+// Cuántas familias distintas de las abiertas tiene cada lista
+function claves(){if(!claves.de||claves.n!==FUENTES.length||claves.o!==ORDEN){claves.de=new Set(FUENTES.map(f=>f.ca));claves.n=FUENTES.length;claves.o=ORDEN}return claves.de}
+function cuentas(){const c={l:{},e:{},d:0},hay=claves();for(const [k,x] of IDX){if(!hay.has(k))continue;x.l.forEach(i=>c.l[i]=(c.l[i]||0)+1);if(x.d)c.d++;x.e.forEach(e=>(c.e[e]=c.e[e]||new Set()).add(k))}for(const [e,s] of ETS){const t=c.e[e]=c.e[e]||new Set();s.forEach(k=>t.add(k))}return c}
+function cuentaListas(){const c=cuentas();document.querySelectorAll("[data-nl]").forEach(e=>e.textContent=num(c.l[e.dataset.nl]||0))}
 function pintaLado(){
-  const l=$("#lado");if(!l)return;const y=l.scrollTop,cerradas=RAICES.filter(r=>!r.abierta),b=(t,i,x,n)=>`<li><div class="nodo"><button class="ir gr" data-sel="${t}"${ui.sel.t===t?' aria-current="true"':""}>${i}<span>${x}</span><i${t==="fav"?' id="n-fav"':""}>${n}</i></button></div></li>`;
-  l.innerHTML=`<ul>${b("todas",IC.letras,"Todas",num(FUENTES.length))}${b("fav",IC.estrella,"Favoritas","")}</ul>
+  const l=$("#lado");if(!l)return;const y=l.scrollTop,cerradas=RAICES.filter(r=>!r.abierta),c=cuentas(),nv=new Set(FUENTES.filter(f=>f.nv).map(f=>f.ca)).size;
+  const ets=Object.entries(c.e).filter(x=>x[1].size).sort((a,b)=>b[1].size-a[1].size||COL.compare(a[0],b[0]));
+  l.innerHTML=`<ul>${filaSel({t:"todas"},IC.letras,"Todas",num(FUENTES.length))}${nv?filaSel({t:"nuevas"},IC.chispas,"Nuevas",num(nv)):""}${c.d||ui.sel.t==="desc"?filaSel({t:"desc"},IC.quita,"Descartadas",num(c.d)):""}</ul>
+    <h2>Listas</h2><ul>${[...LISTAS].sort((a,b)=>(b[0]==="fav")-(a[0]==="fav")||COL.compare(a[1],b[1])).map(([id,n])=>filaSel({t:"lista",id},id==="fav"?IC.estrella:IC.lista,n,num(c.l[id]||0))).join("")}</ul><button class="btn block" data-h="listaNueva">${IC.mas}Nueva lista</button>
+    ${ets.length?`<details${ui.etAb||ui.sel.t==="etiq"?" open":""} id="d-et"><summary>Etiquetas <i>${num(ets.length)}</i></summary><ul>${ets.map(([e,s])=>filaSel({t:"etiq",e},IC.marca,e,num(s.size))).join("")}</ul></details>`:""}
     <h2>Carpetas</h2><ul>${arbol()}</ul>
     ${cerradas.map(r=>`<button class="btn block" data-reabre="${r.id}">${IC.carpeta}Volver a abrir «${esc(limpiaNom(r.nombre))}»</button>`).join("")}
     <button class="btn block" id="otra">${IC.mas}Añadir carpeta</button>`;
-  l.scrollTop=y;cuentaFav();
+  l.scrollTop=y;const d=$("#d-et");d&&d.addEventListener("toggle",()=>ui.etAb=d.open);
 }
-function titulo(){const s=ui.sel;return s.t==="todas"?"Todas":s.t==="fav"?"Favoritas":limpiaNom(s.p?s.p.split("/").pop():(raiz(s.r)||{nombre:""}).nombre)}
+function titulo(){const s=ui.sel;return s.t==="todas"?"Todas":s.t==="nuevas"?"Nuevas":s.t==="desc"?"Descartadas":s.t==="lista"?LISTAS.get(s.id)||"Lista":s.t==="etiq"?s.e:limpiaNom(s.p?s.p.split("/").pop():(raiz(s.r)||{nombre:""}).nombre)}
 function render(){
   const a=$("#app");
   if(!abiertas().length){
@@ -222,130 +285,138 @@ function render(){
       <button class="btn ico" id="aj" aria-label="Ajustes">${IC.ajustes}</button></header>
     <nav id="lado" aria-label="Carpetas y favoritas"></nav>
     <main><div class="barra"><div class="tit"><h1 id="titulo"></h1><p id="cuenta" role="status"></p></div>
-      <div class="campo"><label class="sr" for="q">Buscar por nombre o carpeta</label>${IC.buscar}<input type="search" id="q" value="${esc(ui.q)}" placeholder="Buscar por nombre" autocomplete="off" spellcheck="false"></div>
-      <button class="tog" id="fam" aria-pressed="${PREF.fam}">Por familias</button>
-      <div class="vsw" role="group" aria-label="Forma de verlas"><button data-vista="cuad" aria-pressed="${PREF.vista==="cuad"}" aria-label="Cuadrícula">${IC.cuad}</button><button data-vista="lista" aria-pressed="${PREF.vista==="lista"}" aria-label="Lista">${IC.lista}</button></div></div>
-      <div id="lista" tabindex="0" role="region" aria-label="Tipografías"><div id="nada" hidden></div><div id="pliego" role="list" aria-label="Tipografías"></div></div></main>`;
+      <div class="campo"><label class="sr" for="q">Buscar por nombre, autor, carpeta o nota</label>${IC.buscar}<input type="search" id="q" value="${esc(ui.q)}" placeholder="Buscar nombre, autor…" autocomplete="off" spellcheck="false"></div>
+      <button class="btn" id="rep">${IC.ojo}Repasar</button><button class="btn" id="fil"></button><button class="tog" id="fam" aria-pressed="${PREF.fam}">Por familias</button>
+      <div class="vsw" role="group" aria-label="Forma de verlas"><button data-vista="cuad" aria-pressed="${PREF.vista==="cuad"}" aria-label="Cuadrícula">${IC.cuad}</button><button data-vista="lista" aria-pressed="${PREF.vista==="lista"}" aria-label="Lista">${IC.lista}</button></div><button class="btn ico" id="mas" aria-label="Más cosas que hacer con estas tipografías">${IC.puntos}</button></div>
+      <div id="lista" tabindex="0" role="region" aria-label="Tipografías"><div id="nada" hidden></div><div id="pliego" role="list" aria-label="Tipografías"></div></div><button class="btn" id="az" hidden><span class="sr">Ir a otra letra. Ahora: </span><b>A</b></button><div id="bandeja" hidden></div></main>`;
     $("#lista").addEventListener("scroll",()=>{cancelAnimationFrame(V.raf);V.raf=requestAnimationFrame(()=>pintaLista())},{passive:true});
-    new ResizeObserver(()=>pintaLista()).observe($("#lista"));
+    let wA=0;new ResizeObserver(()=>{const w=$("#lista").clientWidth;pintaLista(w!==wA);wA=w}).observe($("#lista"));
   }
   pintaLado();pintaTodo();
 }
 function pintaTodo(arriba){
-  if(!$("#lista"))return;if(arriba)$("#lista").scrollTop=0;
-  const n=filtra(),cont=abiertas().find(r=>r.contando!=null);$("#titulo").textContent=titulo();
-  $("#cuenta").textContent=cont&&!n?`Buscando tipografías… ${num(cont.contando)}`:(PREF.fam?varios(ITEMS.length,"familia","familias"):varios(ITEMS.length,"tipografía","tipografías"))+` · ${varios(n,"archivo","archivos")}`+(cont?" · comprobando si hay cambios…":"");
+  if(!$("#lista"))return;if(ui.sel.t==="lista"&&!LISTAS.has(ui.sel.id))ui.sel={t:"todas"};if(arriba){$("#lista").scrollTop=0;if(fichasNuevas)ordena()}
+  const n=filtra(),cont=abiertas().find(r=>r.contando!=null),nf=nFil();$("#titulo").textContent=titulo();
+  $("#cuenta").textContent=cont&&!n?`Buscando tipografías… ${num(cont.contando)}`:(PREF.fam?varios(ITEMS.length,"familia","familias"):varios(ITEMS.length,"tipografía","tipografías"))+` · ${varios(n,"archivo","archivos")}`+(cont?" · comprobando si hay cambios…":"")+(FIL.sin?` · ${num(FIL.sin)} sin leer aún`:"");
+  $("#fil").innerHTML=`${IC.filtro}Filtros${nf?` (${nf})`:""}`;$("#fil").classList.toggle("puesto",nf>0);$("#rep").disabled=!ITEMS.length;
   const v=$("#nada");v.hidden=ITEMS.length>0||!!cont;$("#pliego").hidden=!ITEMS.length;
-  if(!v.hidden)v.innerHTML=ui.q?`<p>Ninguna tipografía se llama «${esc(ui.q)}» aquí.</p>${ui.sel.t!=="todas"?`<button class="btn" id="q-todas">Buscar en todas</button>`:""}`:ui.sel.t==="fav"?`<p>Aún no tienes favoritas. Toca la estrella de una tipografía para guardarla aquí.</p>`:`<p>En esta carpeta no hay tipografías que se puedan mostrar.</p>`;
-  pintaLista(true);
+  if(!v.hidden)v.innerHTML=nf?`<p>Ninguna cumple esos filtros${FIL.sin?`, pero ${varios(FIL.sin,"familia está","familias están")} sin leer`:""}.</p><button class="btn" data-h="sinFiltros">Quitar los filtros</button>${FIL.sin?`<button class="btn" data-h="fichar">Leer esta carpeta</button>`:""}`
+    :ui.q?`<p>Ninguna tipografía responde a «${esc(ui.q)}» aquí.</p>${ui.sel.t!=="todas"?`<button class="btn" id="q-todas">Buscar en todas</button>`:""}`
+    :ui.sel.t==="lista"?`<p>Esta lista está vacía. ${ui.sel.id==="fav"?"Toca la estrella de una tipografía para guardarla aquí.":"Abre una tipografía y elige esta lista en «Listas»."}</p>`:ui.sel.t==="desc"?`<p>No has descartado ninguna.</p>`:ui.sel.t==="nuevas"?`<p>No hay nada nuevo.</p>`:`<p>En esta carpeta no hay tipografías que se puedan mostrar.</p>`;
+  pintaLista(true);pintaBandeja();
 }
-
 /* ===================== FICHA ===================== */
+const etiqHTML=(it)=>{const p=propias(it),c=deCarpeta(it);return `${[...c].filter(e=>!p.has(e)).map(e=>`<span class="etq" title="Viene del nombre de la carpeta">${esc(e)}<span class="sr"> (de la carpeta)</span></span>`).join("")}${[...p].map(e=>`<button class="etq" data-h="quitaEt" data-v="${esc(e)}" aria-label="Quitar la etiqueta ${esc(e)}">${esc(e)} ${IC.equis}</button>`).join("")}`};
+const listasHTML=it=>[...LISTAS].map(([id,n])=>`<button class="tog" data-h="enLista" data-v="${esc(id)}" aria-pressed="${enLista(it,id)}">${esc(n)}</button>`).join("")+`<button class="btn" data-h="listaNueva">${IC.mas}Nueva lista</button>`;
 function verFicha(i,j){
   const it=ITEMS[i];if(!it)return;const vistos=new Map();
   it.todos.forEach(f=>{const k=claveUna(f),o=vistos.get(k);if(!o||(ORD_EXT[f.ext]||0)<(ORD_EXT[o.ext]||0))vistos.set(k,f)});
-  const est=[...vistos.values()],f=j!=null?FUENTES.find(x=>x.id===j)||it.rep:it.rep;ficha={i,it,f,ras:new Set(RASGOS_DE_SERIE),ejes:{}};
-  openSheet(esc(it.rep.fam),`<div id="fi"></div>${est.length>1?`<h3>Estilos (${num(est.length)})</h3><ul class="estilos">${est.slice(0,120).map(x=>`<li><button data-est="${x.id}" aria-pressed="${x.id===f.id}"><span class="mu" aria-hidden="true"></span><span class="det">${esc(x.estilo)}</span></button></li>`).join("")}</ul>`:""}`,
+  const est=[...vistos.values()],f=j!=null?FUENTES.find(x=>x.id===j)||it.rep:it.rep,ex=extrasDe(it);
+  openSheet(esc(it.rep.fam),`<div id="fi"></div>
+    <h3>Listas, etiquetas y nota</h3><div class="tgs" id="fi-l">${listasHTML(it)}</div><div class="tgs" id="fi-e">${etiqHTML(it)}</div>
+    <div class="dos"><div><label for="et-n">Añadir una etiqueta</label><div class="campo"><input type="text" id="et-n" list="et-l" maxlength="40" autocomplete="off"><button class="btn" data-h="ponEt">Añadir</button></div><datalist id="et-l">${Object.keys(cuentas().e).map(e=>`<option value="${esc(e)}">`).join("")}</datalist></div>
+    <div><label for="nota">Nota</label><textarea id="nota" rows="2" maxlength="600">${esc(notaDe(it))}</textarea></div></div>
+    ${ex.img.length?`<h3>Muestras del autor (${num(ex.img.length)})</h3><div class="carteles">${ex.img.slice(0,12).map((p,n)=>`<button class="cartel" data-h="cartel" data-v="${n}" aria-label="Ver en grande ${esc(p.split("/").pop())}"><img alt="" data-cartel="${n}"></button>`).join("")}</div>`:""}
+    ${ex.doc.length?`<h3>Licencia e instrucciones</h3><div class="tgs">${ex.doc.slice(0,8).map((p,n)=>`<button class="btn" data-h="docu" data-v="${n}">${IC.papel}${esc(p.split("/").pop())}</button>`).join("")}</div>`:""}
+    ${est.length>1?`<h3>Estilos (${num(est.length)})</h3><ul class="estilos">${est.slice(0,120).map(x=>`<li><button data-est="${x.id}" aria-pressed="${x.id===f.id}"><span class="mu" aria-hidden="true"></span><span class="det">${esc(x.leg)}</span></button></li>`).join("")}</ul>`:""}`,
     `<div class="acciones"><button class="btn" id="fi-ant"${i?"":" disabled"}>${IC.izq}Anterior</button><button class="btn est2" id="fi-fav" aria-pressed="${esFav(it)}">${IC.estrella}Favorita</button><button class="btn" id="fi-sig"${i<ITEMS.length-1?"":" disabled"}>Siguiente${IC.chev}</button></div>`,"ancha");
-  pintaFicha();
-  const ob=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ob.unobserve(e.target);const x=FUENTES.find(y=>y.id===+e.target.dataset.est),m=e.target.querySelector(".mu");
-    x&&pide(x,c=>{if(c.estado==="lista"){m.style.fontFamily=`"${c.css}"`;m.innerHTML=muestra(texto(it),c.info)}else if(c.estado==="mal")m.textContent="No se puede mostrar"},()=>m.isConnected)}),{root:$(".sheet-body")});
-  document.querySelectorAll("#sheet [data-est]").forEach(b=>ob.observe(b));
+  ficha={i,it,f,ex,ras:new Set(RASGOS_DE_SERIE),ejes:{},signos:0};pintaFicha();
+  const raizOb=$(".sheet-body"),ob=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const t=e.target;ob.unobserve(t);
+    if(t.dataset.cartel){ponCartel(t,it,ex.img[+t.dataset.cartel]);return}
+    const x=FUENTES.find(y=>y.id===+t.dataset.est),m=t.querySelector(".mu");
+    x&&pide(x,c=>{if(c.estado==="lista")encaja(m,textoDe(it.rep.fam,c.info),c.css,c.info,32,54);else if(c.estado==="mal")m.textContent="No se puede mostrar"},()=>m.isConnected)}),{root:raizOb});
+  hoja.querySelectorAll("[data-est],[data-cartel]").forEach(b=>ob.observe(b));
 }
-function estiloFi(){const r=[...ficha.disp||[]].map(t=>`"${t}" ${ficha.ras.has(t)?1:0}`).join(","),e=Object.entries(ficha.ejes).map(([t,v])=>`"${t}" ${v}`).join(",");
-  document.querySelectorAll("#fi .f").forEach(x=>{x.style.fontFeatureSettings=r||"normal";x.style.fontVariationSettings=e||"normal"})}
+const cssRas=(disp,ras)=>[...disp||[]].map(t=>`"${t}" ${ras.has(t)?1:0}`).join(",")||"normal";
+function estiloFi(){const e=Object.entries(ficha.ejes).map(([t,v])=>`"${t}" ${v}`).join(",");hoja.querySelectorAll("#fi .f").forEach(x=>{if(!x.dataset.solo)x.style.fontFeatureSettings=cssRas(ficha.disp,ficha.ras);x.style.fontVariationSettings=e||"normal"})}
+const nomRas=r=>RASGOS[r]||"Variante "+(+r.slice(2));
 function pintaFicha(){
   const F=ficha,f=F.f,q=$("#fi");
   pide(f,c=>{
     if(ficha!==F||F.f!==f||!q.isConnected)return;
-    if(c.estado==="mal"){q.innerHTML=`<p class="aviso">${esc(c.error)}. Puede estar dañado o ser de un formato antiguo.</p>${datos(f,c)}`;return}
+    if(c.estado==="mal"){q.innerHTML=`<p class="aviso">${esc(c.error)}. Puede estar dañado o ser de un formato antiguo.</p>${datos(f,c)}`;tamanos(f);return}
     if(c.estado!=="lista"){q.innerHTML=`<p class="hint">${c.lento?"Trayéndola de la nube…":"Cargando…"}</p>`;return}
-    const R=c.info&&c.info.letras,t=PREF.texto.trim()||f.fam,s=x=>muestra(x,c.info),falt=R?faltan(R,CASTELLANO):null;F.disp=c.info?c.info.rasgos:[];
-    q.innerHTML=`<p class="f enorme">${s(t)}</p>
-      <p class="castella">${falt===null?"":falt.length===0?"✓ Tiene eñes, tildes, ¿ y ¡":`⚠ Le falta para el castellano: <b>${falt.map(esc).join(" ")}</b>`}</p>
-      ${F.disp.length?`<h3>Adornos y variantes</h3><div class="tgs">${F.disp.map(r=>`<button class="tog" data-ras="${r}" aria-pressed="${F.ras.has(r)}">${RASGOS[r]||"Variante "+(+r.slice(2))}</button>`).join("")}</div>`:""}
+    const R=c.info&&c.info.letras,pl=PREF.texto.trim()||f.fam,ad=deAdornos(pl,c.info),t=ad||pl,s=x=>muestra(x,c.info),falt=R?faltan(R,CASTELLANO):null,dec=F.disp=c.info?c.info.rasgos:[],otros=dec.filter(r=>!RASGOS_DE_SERIE.includes(r)&&!["case","ordn","frac","tnum","pnum","lnum"].includes(r));
+    F.R=R;q.innerHTML=`<p class="f enorme">${s(t)}</p>
+      <p class="castella">${ad?"Es una fuente de adornos o símbolos: estos son algunos de sus signos.":falt===null?"":falt.length===0?"✓ Tiene eñes, tildes, ¿ y ¡":`⚠ Le falta para el castellano: <b>${falt.map(esc).join(" ")}</b>`}</p>
+      <div class="acciones izq"><button class="btn" data-h="fijaFicha">${IC.compara}<span>${estaFija(F.it)?"Quitar de comparar":"Comparar"}</span></button><button class="btn" data-h="lienzo">${IC.pluma}Lienzo</button><button class="btn" data-h="bajaFicha">${IC.baja}Descargar</button><button class="btn" data-h="descartaFicha">${IC.quita}<span>${descartada(F.it)?"Recuperar":"Descartar"}</span></button></div>
+      ${dec.length?`<h3>Adornos y variantes</h3><div class="tgs">${dec.map(r=>`<button class="tog" data-ras="${r}" aria-pressed="${F.ras.has(r)}">${nomRas(r)}</button>`).join("")}</div>`:""}
+      ${otros.length&&!ad?`<details class="mas"><summary>El alfabeto con cada adorno</summary>${otros.map(r=>`<p class="hint">${nomRas(r)}</p><p class="f abc med" data-solo="1" style='font-feature-settings:"${r}" 1'>${s("ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz")}</p>`).join("")}</details>`:""}
       ${c.info&&c.info.ejes.length?`<h3>Ajustes de la fuente variable</h3>${c.info.ejes.map(e=>`<div class="tam eje"><label for="ej-${esc(e.tag.trim())}">${esc(EJES[e.tag]||e.tag)}</label><input type="range" id="ej-${esc(e.tag.trim())}" data-eje="${esc(e.tag)}" min="${e.min}" max="${e.max}" step="${(e.max-e.min)>20?1:.01}" value="${e.def}"></div>`).join("")}`:""}
       <div class="tamanos">${[48,30,20,14].map(z=>`<div><i>${z}</i><p class="f" style="font-size:${z}px">${s(t)}</p></div>`).join("")}</div>
-      <h3>Letras y números</h3><p class="f abc">${s("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ")}<br>${s("abcdefghijklmnñopqrstuvwxyz")}<br>${s("0123456789")}<br>${s("ÁÉÍÓÚÜ áéíóúü ¿? ¡! « » & @ € % ( ) — ; :")}</p>
-      ${R&&faltan(R,"ABCñáéíóú¿¡«»€").length?`<p class="hint">Lo recuadrado no está en esta tipografía: se ve con otra letra.</p>`:""}
+      ${ad?"":`<h3>Letras y números</h3><p class="f abc">${s("ABCDEFGHIJKLMNÑOPQRSTUVWXYZ")}<br>${s("abcdefghijklmnñopqrstuvwxyz")}<br>${s("0123456789")}<br>${s("ÁÉÍÓÚÜ áéíóúü ¿? ¡! « » & @ € % ( ) — ; :")}</p>
+      ${R&&faltan(R,"ABCñáéíóú¿¡«»€").length?`<p class="hint">Lo recuadrado no está en esta tipografía: se ve con otra letra.</p>`:""}`}
+      ${R?`<details class="mas" id="d-sg"${ad?" open":""}><summary>Todos los signos</summary><p class="hint">Toca uno para copiarlo.</p><div class="signos f"></div><button class="btn" data-h="masSignos">Ver más signos</button></details>`:""}
       ${datos(f,c)}`;
     q.querySelectorAll(".f").forEach(x=>x.style.fontFamily=`"${c.css}"`);estiloFi();
+    const e=q.querySelector(".enorme");CV.font=`100px "${c.css}"`;const m=CV.measureText(t);e.style.lineHeight=Math.min(3,Math.max(1.3,(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)/100*1.12)).toFixed(2);e.style.paddingLeft=Math.max(.05,m.actualBoundingBoxLeft/100+.03).toFixed(2)+"em";
+    F.signos=0;const d=$("#d-sg");if(d){if(d.open)ACC.masSignos();d.addEventListener("toggle",()=>{if(d.open&&!F.signos)ACC.masSignos()})}tamanos(f);
   },()=>ficha===F);
 }
+const copiasDe=f=>ORDEN.filter(x=>claveUna(x)===claveUna(f));
 function datos(f,c){
-  const n=c.info&&c.info.nombres||{},k=claveUna(f),cop=ORDEN.filter(x=>claveUna(x)===k),d=(a,b)=>b?`<dt>${a}</dt><dd>${esc(b.length>400?b.slice(0,400)+"…":b)}</dd>`:"";
-  return `<h3>Datos</h3><dl>${d("Nombre",n[4]||[n[16]||n[1],n[17]||n[2]].filter(Boolean).join(" "))}${d("Autor",n[9])}${d("Fundición",n[8])}${d("Derechos",n[0])}${d("Licencia",n[13])}${d("Formato",[f.ext.toUpperCase(),c.info&&c.info.tipo,c.bytes&&num(Math.max(1,Math.round(c.bytes/1024)))+" KB"].filter(Boolean).join(" · "))}${d("Signos",c.info&&c.info.glifos?num(c.info.glifos):"")}</dl>
-    <h3>${cop.length>1?`Dónde está (${num(cop.length)} archivos)`:"Dónde está"}</h3><ul class="rutas">${cop.slice(0,30).map(x=>`<li><span>${esc(x.k.split("/").join(" › "))}</span><button class="btn" data-ruta="${esc(x.k)}" aria-label="Copiar la ruta de ${esc(x.n)}">${IC.copiar}</button></li>`).join("")}</ul>`;
+  const n=c.info&&c.info.nombres||{},cop=copiasDe(f),d=(a,b)=>b?`<dt>${a}</dt><dd>${esc(b.length>400?b.slice(0,400)+"…":b)}</dd>`:"";
+  return `<h3>Datos</h3><dl>${d("Nombre",n[4]||[n[16]||n[1],n[17]||n[2]].filter(Boolean).join(" "))}${d("Estilo",f.leg)}${d("Autor",n[9])}${d("Fundición",n[8])}${d("Derechos",n[0])}${d("Licencia",n[13])}${d("Formato",[f.ext.toUpperCase(),c.info&&c.info.tipo,c.bytes&&kb(c.bytes)].filter(Boolean).join(" · "))}${d("Signos",c.info&&c.info.glifos?num(c.info.glifos):"")}</dl>
+    <h3>${cop.length>1?`Dónde está (${num(cop.length)} archivos)`:"Dónde está"}</h3><ul class="rutas">${cop.slice(0,30).map(x=>`<li><span>${esc(x.k.replace("!/","/").split("/").join(" › "))} <small data-tam="${x.id}"></small></span>${x!==f?`<button class="btn" data-otra="${x.id}" aria-label="Ver ${esc(x.n)}">Ver</button>`:""}<button class="btn" data-ruta="${esc(x.k)}" aria-label="Copiar la ruta de ${esc(x.n)}">${IC.copiar}</button></li>`).join("")}</ul>`;
 }
-
-/* ===================== AJUSTES ===================== */
-function verAjustes(){
-  const vj=RAICES.reduce((a,r)=>a+(r.viejas||0),0);
-  openSheet("Ajustes",`<div class="set"><h3>Apariencia</h3><p class="hint" id="fs-l">Tamaño de la letra de la app</p>
-  <div class="seg" role="group" aria-labelledby="fs-l">${FS.map(f=>`<button data-fsz="${f[0]}" aria-pressed="${PREF.fs===f[0]}">${f[1]}</button>`).join("")}</div>
-  <p class="hint" id="th-l">Tema</p><div class="seg" role="group" aria-labelledby="th-l">${THEMES.map(t=>`<button data-theme-set="${t[0]}" aria-pressed="${PREF.theme===t[0]}">${t[1]}</button>`).join("")}</div>
-  ${RAICES.length?`<h3>Carpetas</h3><ul class="rutas">${RAICES.map(r=>`<li><span>${esc(limpiaNom(r.nombre))}</span>${r.handle&&r.abierta?`<button class="btn" data-refr="${r.id}">Buscar cambios</button>`:""}<button class="btn" data-olv="${r.id}">Quitar de la app</button></li>`).join("")}</ul>`:""}
-  ${vj?`<p class="hint">Hay ${varios(vj,"archivo","archivos")} PostScript Type 1 (.pfb), un formato antiguo que los navegadores no pueden mostrar.</p>`:""}
-  <h3>Favoritas</h3><p class="hint">Se guardan en este navegador. Con la copia puedes llevarlas a otro ordenador que tenga la misma carpeta.</p>
-  <div class="acciones"><button class="btn" id="f-lista">${IC.copiar}Copiar la lista</button><button class="btn" id="f-exp">${IC.baja}Descargar copia</button><button class="btn" id="f-imp">${IC.sube}Añadir desde una copia</button></div>
-  <h3>Instalar la app</h3>${isStandalone()?`<p class="hint">✓ Ya la estás usando como app instalada.</p>`:`<button class="btn" id="set-install">${IC.movil}Cómo instalarla</button>`}
-  <h3>Acerca de</h3><div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Muestrario</b><br><span class="hint">Carlos Moreno Otto</span></div></div>
-  <p class="hint">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
-  <div class="acciones"><a class="btn" href="https://github.com/indalo-apps/muestrario/issues" target="_blank" rel="noopener">${IC.mail}Contacto y sugerencias</a><button class="btn" id="privacy">${IC.candado}Privacidad</button></div>
-  <h3>Aviso</h3><p class="hint">La app no incluye tipografías: enseña las tuyas. Cada una tiene su licencia; compruébala antes de usarla en un trabajo. La app puede contener errores.</p>
-  <h3>Versión</h3><p class="hint">Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
-  <div class="acciones"><button class="btn" id="set-upd">${IC.recarga}Buscar actualizaciones</button><button class="btn" id="set-nov">${IC.chispas}Ver novedades</button></div><p class="hint" id="upd-msg" role="status"></p></div>`,"");
-}
-const verPrivacidad=()=>openSheet("Privacidad",`<p>Muestrario no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>. No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, tus favoritas y tus ajustes. «Quitar de la app» borra la lista de esa carpeta, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
-async function traeCopia(a){
-  try{const o=JSON.parse(await a.text());if(o.app!==KEY||!Array.isArray(o.favoritas))throw 0;const n=FAV.size;o.favoritas.filter(x=>typeof x==="string").forEach(x=>FAV.add(x));guardaFav();render();toast(`Añadidas ${varios(FAV.size-n,"favorita","favoritas")}`)}catch(e){toast("Ese archivo no es una copia de Muestrario")}
+const kb=b=>num(Math.max(1,Math.round(b/1024)))+" KB";
+// Dos archivos con el mismo nombre pueden ser distintos: se dice con el tamaño (no hace falta descargarlos)
+async function tamanos(f){
+  const l=copiasDe(f).slice(0,30);if(l.length<2)return;let base=null;try{base=(await archivo(f)).size}catch(e){}
+  for(const x of l){const e=hoja.querySelector(`[data-tam="${x.id}"]`);if(!e)return;try{const t=(await archivo(x)).size;e.textContent=x===f?`· ${kb(t)}, la que estás viendo`:x.ext!==f.ext?`· ${kb(t)}, otro formato`:t===base?`· ${kb(t)}, copia igual`:`· ${kb(t)}, versión distinta`}catch(z){}}
 }
 
 /* ===================== EVENTOS ===================== */
-let tq=0;
+let tq=0,tn=0;
+const ACC={}; // acciones de los botones con data-h
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.h)return ACC[d.h](d.v,b);
   if(d.ver!=null)return verFicha(+d.ver);
-  if(d.fav!=null){const it=ITEMS[+d.fav];cambiaFav(it);b.setAttribute("aria-pressed",esFav(it));if(ui.sel.t==="fav"&&!esFav(it)){pintaTodo();toast("Quitada de favoritas",{label:"Deshacer",fn(){it.todos.length&&FAV.add(it.rep.k);guardaFav();cuentaFav();pintaTodo()}})}return}
-  if(d.sel||d.dir!=null){if(d.sel)ui.sel={t:d.sel};else{const i=d.dir.indexOf("/");ui.sel={t:"dir",r:d.dir.slice(0,i),p:d.dir.slice(i+1)};ui.abre.add(d.dir)}
-    pintaLado();pintaTodo(true);const a=$('#lado [aria-current]');if(matchMedia("(max-width:899px)").matches)cajon(false);else a&&a.focus();return}
+  if(d.fija!=null){fija(ITEMS[+d.fija]);return}
+  if(d.fav!=null){const it=ITEMS[+d.fav];cambiaFav(it);b.setAttribute("aria-pressed",esFav(it));if(ui.sel.t==="lista"&&ui.sel.id==="fav"&&!esFav(it)){pintaTodo();toast("Quitada de favoritas",{label:"Deshacer",fn(){ponLista(it,"fav",1);cuentaListas();pintaTodo()}})}return}
+  if(d.sel||d.dir!=null){if(d.sel)ui.sel=JSON.parse(d.sel);else{const i=d.dir.indexOf("/");ui.sel={t:"dir",r:d.dir.slice(0,i),p:d.dir.slice(i+1)};ui.abre.add(d.dir)}
+    pintaTodo(true);pintaLado();const a=$('#lado [aria-current]');if(matchMedia("(max-width:899px)").matches)cajon(false);else a&&a.focus();return}
   if(d.abre){ui.abre.has(d.abre)?ui.abre.delete(d.abre):ui.abre.add(d.abre);pintaLado();const x=document.querySelector(`[data-abre="${CSS.escape(d.abre)}"]`);x&&x.focus();return}
   if(d.reabre)return reabre(raiz(d.reabre));
   if(d.vista){PREF.vista=d.vista;savePref();document.querySelectorAll("[data-vista]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#lista").scrollTop=0;return pintaLista(true)}
-  if(d.est){ficha.f=FUENTES.find(x=>x.id===+d.est);ficha.ejes={};hoja.querySelectorAll("[data-est]").forEach(x=>x.setAttribute("aria-pressed",x===b));pintaFicha();$(".sheet-body").scrollTop=0;return}
+  if(d.est||d.otra){ficha.f=FUENTES.find(x=>x.id===+(d.est||d.otra));ficha.ejes={};hoja.querySelectorAll("[data-est]").forEach(x=>x.setAttribute("aria-pressed",x===b));pintaFicha();$(".sheet-body").scrollTop=0;return}
   if(d.ras){ficha.ras.has(d.ras)?ficha.ras.delete(d.ras):ficha.ras.add(d.ras);b.setAttribute("aria-pressed",ficha.ras.has(d.ras));return estiloFi()}
   if(d.ruta)return copia(d.ruta,"Ruta copiada");
   if(d.fsz||d.themeSet){if(d.fsz)PREF.fs=d.fsz;else PREF.theme=d.themeSet;savePref();applyLook();b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));return pintaLista(true)}
-  if(d.refr){closeSheet();return refresca(raiz(d.refr))}
-  if(d.olv){closeSheet();return olvida(raiz(d.olv))}
   switch(b.id){
     case"otra":return abreCarpeta();case"sueltas":return $("#in-files").click();case"aj":return verAjustes();case"cajon":return cajon(!ui.cajon);
     case"fam":PREF.fam=!PREF.fam;savePref();b.setAttribute("aria-pressed",PREF.fam);return pintaTodo(true);
+    case"rep":return repasa();case"fil":return verFiltros();case"mas":return verMas();case"az":return verLetras();
     case"q-todas":ui.sel={t:"todas"};pintaLado();return pintaTodo(true);
     case"fi-ant":return pasa(-1);case"fi-sig":return pasa(1);
-    case"fi-fav":{const it=ficha.it;cambiaFav(it);b.setAttribute("aria-pressed",esFav(it));const s=document.querySelector(`[data-fav="${ficha.i}"]`);s&&s.setAttribute("aria-pressed",esFav(it));return}
-    case"f-lista":return FAV.size?copia([...FAV].sort(COL.compare).join("\n"),"Lista copiada"):toast("Aún no tienes favoritas");
-    case"f-exp":return download("muestrario-favoritas.json",JSON.stringify({app:KEY,favoritas:[...FAV]},null,1),"application/json");
-    case"f-imp":return $("#in-copia").click();
+    case"fi-fav":{const it=ficha.it;cambiaFav(it);refrescaFicha();return}
     case"privacy":return verPrivacidad();case"set-nov":return verNovedades();case"set-install":return openInstall();case"inst-now":return installNow();
     case"set-upd":{const m=$("#upd-msg");m.textContent="Buscando…";const v=await buscarVersion(true);m.textContent=v===null?"No se ha podido comprobar. ¿Hay conexión?":verCmp(v,VERSION)>0?`Hay una versión nueva (${v}).`:"✓ Tienes la última versión.";return}
     case"inst-copy":return copia(location.origin+location.pathname,"Enlace copiado");
   }
 });
-function pasa(n){if(!ficha)return;const i=ficha.i+n,id=document.activeElement&&document.activeElement.id;if(!ITEMS[i])return;verFicha(i);const l=$("#lista");l.scrollTop=Math.max(0,Math.floor(i/V.cols)*V.alto-l.clientHeight/3);const b=id&&document.getElementById(id);b&&!b.disabled&&b.focus()}
-function cajon(si){ui.cajon=si;document.body.classList.toggle("cajon",si);const c=$("#cajon");c.setAttribute("aria-expanded",si);if(!si)c.focus()}
+function refrescaFicha(){if(!ficha)return;const it=ficha.it;$("#fi-fav").setAttribute("aria-pressed",esFav(it));$("#fi-l").innerHTML=listasHTML(it);$("#fi-e").innerHTML=etiqHTML(it);ficha.toca=true;const s=document.querySelector(`.caja [data-fav="${ficha.i}"]`);s&&s.setAttribute("aria-pressed",esFav(it));hoja._al=()=>{pintaLado();pintaTodo()}}
+function pasa(n){if(!ficha)return;const i=ficha.i+n,id=document.activeElement&&document.activeElement.id,al=hoja._al;if(!ITEMS[i])return;hoja._al=null;verFicha(i);hoja._al=al;const l=$("#lista");l.scrollTop=Math.max(0,Math.floor(i/V.cols)*V.alto-l.clientHeight/3);const b=id&&document.getElementById(id);b&&!b.disabled&&b.focus()}
+function cajon(si){ui.cajon=si;document.body.classList.toggle("cajon",si);const c=$("#cajon");c.setAttribute("aria-expanded",si);if(!si){c.focus();pintaLista()}}
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="q"){clearTimeout(tq);tq=setTimeout(()=>{ui.q=t.value.trim();pintaTodo(true)},180)}
-  else if(t.id==="tx"){PREF.texto=t.value.slice(0,200);savePref();clearTimeout(tq);tq=setTimeout(()=>pintaLista(true),80)}
-  else if(t.id==="tam"){const l=$("#lista"),i=Math.floor(l.scrollTop/V.alto)*V.cols;PREF.tam=+t.value;applyTam();mide();l.scrollTop=Math.floor(i/V.cols)*V.alto;pintaLista()}
-  else if(t.dataset.eje){ficha.ejes[t.dataset.eje]=+t.value;estiloFi()}});
+  else if(t.id==="tx"||t.id==="tx2"){PREF.texto=t.value.slice(0,200);savePref();if(t.id==="tx2"){$("#tx").value=PREF.texto;pintaComparar()}clearTimeout(tq);tq=setTimeout(()=>pintaLista(true),80)}
+  else if(t.id==="nota"){const it=ficha.it;clearTimeout(tn);tn=setTimeout(()=>ponNota(it,t.value.trim()),300);ficha.toca=true;hoja._al=()=>{ponNota(it,t.value.trim());pintaLado();pintaTodo()}}
+  else if(t.id==="tam"){const l=$("#lista"),i=Math.floor(l.scrollTop/V.alto)*V.cols;PREF.tam=+t.value;applyTam();mide();l.scrollTop=Math.floor(i/V.cols)*V.alto;pintaLista(true)}
+  else if(t.dataset.eje){ficha.ejes[t.dataset.eje]=+t.value;estiloFi()}
+  else if(t.dataset.lz)cambiaLienzo(t)});
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="tam")savePref();
   else if(t.id==="tx-m"){PREF.texto=TEXTOS[+t.value][1];$("#tx").value=PREF.texto;t.value="";savePref();pintaLista(true)}
   else if(t.id==="in-dir"||t.id==="in-files"){if(t.files.length)deArchivos(t.files);t.value=""}
+  else if(t.id==="fil-ext"){FIL.ext=t.value;pintaTodo(true)}
   else if(t.id==="in-copia"){if(t.files[0]){closeSheet();traeCopia(t.files[0])}t.value=""}});
-document.addEventListener("keydown",e=>{
-  if(ficha&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!/INPUT|SELECT/.test(e.target.tagName)){e.preventDefault();pasa(e.key==="ArrowLeft"?-1:1)}
+document.addEventListener("keydown",e=>{const campo=/INPUT|SELECT|TEXTAREA/.test(e.target.tagName);
+  if(REP&&!campo&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&teclaRepaso(e))return;
+  if(ficha&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!campo){e.preventDefault();pasa(e.key==="ArrowLeft"?-1:1)}
+  else if(e.key==="Enter"&&e.target.id==="et-n"){e.preventDefault();ACC.ponEt()}
+  else if(e.key==="Enter"&&e.target.id==="nl-n"){e.preventDefault();hoja.querySelector("[data-si]").click()}
   else if(e.key==="Escape"&&ui.cajon&&!hoja.open)cajon(false)});
 const applyTam=()=>document.documentElement.style.setProperty("--tam",PREF.tam+"px");applyTam();
 // Arrastrar una carpeta o varias tipografías a la ventana
@@ -358,93 +429,3 @@ addEventListener("drop",async e=>{if(!esArch(e))return;e.preventDefault();arr=0;
   const ds=hs.filter(h=>h&&h.kind==="directory");for(const h of ds)await entra(h);
   if(!ds.length){if(fs.some(a=>vale(a.name)))deArchivos(fs);else toast(PUEDE_CARPETAS?"Ahí no hay tipografías":"En este navegador, usa «Elegir carpeta»")}});
 
-/* ===================== INSTALAR EN LA PANTALLA DE INICIO ===================== */
-const UA=navigator.userAgent;
-const IS_IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-const IS_ANDROID=/Android/.test(UA);
-const IN_APP=/FBAN|FBAV|Instagram|Line\/|; wv\)|GSA\//.test(UA);
-const IOS_OTHER=IS_IOS&&/CriOS|FxiOS|EdgiOS/.test(UA);
-const IS_IPAD=/iPad/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-let deferredPrompt=null;
-function iosVersion(){const sv=UA.match(/Version\/(\d+)(?:\.(\d+))?.*Safari/);if(sv&&!IOS_OTHER)return [+sv[1],+(sv[2]||0)];const os=UA.match(/OS (\d+)_(\d+)/);return os?[+os[1],+os[2]]:[0,0]}
-function isStandalone(){return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}
-addEventListener("beforeinstallprompt",ev=>{ev.preventDefault();deferredPrompt=ev;});
-addEventListener("appinstalled",()=>{deferredPrompt=null;store.set("muestrario.install",1);closeSheet()});
-async function installNow(){if(!deferredPrompt)return;deferredPrompt.prompt();try{await deferredPrompt.userChoice}catch(e){}deferredPrompt=null}
-const SV=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
-const SHARE_SVG=SV('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>');
-const DOTS_SVG=SV('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
-const MENU3_SVG=SV('<path d="M5 7h14M5 12h14M5 17h10"/>');
-const HDOTS_SVG=SV('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
-const PLUS_SVG=SV('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/>');
-function openInstall(){
-  if(deferredPrompt&&!IS_IOS){installNow();return}
-  let body;
-  if(IN_APP){
-    body=`<p>Has abierto el enlace dentro de otra app. Para instalarla, ábrela primero en el navegador:</p>
-      <ol class="steps-list"><li><span>Toca el menú ${DOTS_SVG} o el botón ${SHARE_SVG} de esta pantalla.</span></li>
-      <li><span>Elige <b>«Abrir en ${IS_IOS?"Safari":"Chrome"}»</b> (o «Abrir en el navegador»).</span></li>
-      <li><span>Allí, ve a <b>Ajustes → Cómo añadirla a la pantalla de inicio</b>.</span></li></ol>`;
-  }else if(IS_IOS){
-    const [maj,min]=iosVersion(),dev=IS_IPAD?"iPad":"iPhone";
-    const ver=maj?`<p class="hintbox">Tu ${dev} tiene <b>iOS ${maj}${min?"."+min:""}</b>. Estos son los pasos para esa versión.</p>`:"";
-    const end=`<li><span>Si aparece <b>«Abrir como app web»</b>, déjalo activado y pulsa <span class="kbd">Añadir</span> (arriba a la derecha).</span></li>
-      <li><span>Listo: el icono <b>Muestrario</b> aparecerá en tu pantalla de inicio. Ábrela siempre desde ahí.</span></li>`;
-    if(maj&&(maj<16||(maj===16&&min<4))&&IOS_OTHER){
-      body=ver+`<p>En esta versión de iOS solo se puede instalar desde <b>Safari</b>:</p>
-        <ol class="steps-list"><li><span>Copia el enlace y ábrelo en <b>Safari</b>. <button class="btn" id="inst-copy" style="margin-top:6px">Copiar enlace</button></span></li>
-        <li><span>Toca el botón <b>Compartir</b> ${SHARE_SVG} de la barra de abajo.</span></li>
-        <li><span>Elige <b>«Añadir a pantalla de inicio»</b> ${PLUS_SVG}.</span></li>${end}</ol>`;
-    }else if(IOS_OTHER){
-      body=ver+`<p>Desde este navegador (o desde Safari):</p>
-        <ol class="steps-list"><li><span>Toca el botón <b>Compartir</b> ${SHARE_SVG}, en la barra de direcciones o en el menú del navegador.</span></li>
-        <li><span>Elige <b>«Añadir a pantalla de inicio»</b> ${PLUS_SVG}. Si no está, toca <b>«Más»</b> o baja en la lista.</span></li>${end}</ol>`;
-    }else if(maj>=26){
-      body=ver+`<ol class="steps-list">
-        <li><span>${maj>=27&&!IS_IPAD?`Toca el botón ${MENU3_SVG} de tres rayas que está a la izquierda, dentro de la barra de la dirección (abajo).`:`Toca el botón ${HDOTS_SVG} que está a la derecha de la barra de la dirección${IS_IPAD?" (arriba)":" (abajo)"}.`}</span></li>
-        <li><span>Toca <b>«Compartir»</b> ${SHARE_SVG}.</span></li>
-        <li><span>Toca <b>«Ver más»</b> si hace falta, baja en la lista y elige <b>«Añadir a pantalla de inicio»</b> ${PLUS_SVG}.</span></li>${end}</ol>`;
-    }else{
-      body=ver+`<ol class="steps-list">
-        <li><span>Toca el botón <b>Compartir</b> ${SHARE_SVG}${IS_IPAD?", arriba a la derecha.":", en el centro de la barra de abajo. Si no ves la barra, desliza un poco la página hacia arriba."}</span></li>
-        <li><span>Baja en la lista y elige <b>«Añadir a pantalla de inicio»</b> ${PLUS_SVG}.</span></li>${end}</ol>`;
-    }
-  }else if(IS_ANDROID){
-    body=`<p>En el móvil Android, con Chrome:</p><ol class="steps-list">
-      <li><span>Toca el menú ${DOTS_SVG} (arriba a la derecha).</span></li>
-      <li><span>Elige <b>«Añadir a pantalla de inicio»</b> o <b>«Instalar aplicación»</b>.</span></li>
-      <li><span>Pulsa <span class="kbd">Instalar</span>. El icono aparecerá en tu pantalla de inicio.</span></li></ol>`;
-  }else{
-    body=`<p>En el ordenador, con Chrome o Edge, queda como un programa más, con su icono y su ventana:</p>
-      <ol class="steps-list"><li><span>Busca el icono de instalar ${PLUS_SVG} a la derecha de la barra de direcciones.</span></li></ol>`;
-  }
-  openSheet("Instalar la app",`<div class="about"><img src="icon-192.png" alt="" width="56" height="56"><span class="hint" style="margin:0">Gratis, sin tienda y sin registrarse</span></div>${body}
-    <p class="hint">Una vez instalada se abre a pantalla completa, funciona sin conexión y se actualiza sola.</p>`,
-    deferredPrompt?`<button class="btn primary block" id="inst-now">Instalar ahora</button>`:null);
-}
-if(/[?&]instalar\b/.test(location.search)&&!isStandalone()){history.replaceState(null,"",location.pathname);setTimeout(openInstall,400)}
-
-/* ===================== ACTUALIZACIÓN AUTOMÁTICA ===================== */
-function verNovedades(desde){const t=NOVEDADES.filter(([v])=>!desde||verCmp(v,desde)>0);if(t.length)openSheet(desde?"¡La app se ha actualizado!":"Novedades",t.slice(0,4).map(([v,i])=>`<h3>Versión ${v}</h3><ul>${i.map(x=>`<li>${x}</li>`).join("")}</ul>`).join(""))}
-(function(){const v=store.get(KEY+".version",null);store.set(KEY+".version",VERSION);if(v&&verCmp(VERSION,v)>0)setTimeout(()=>verNovedades(v),600)})();
-const EN_WEB=/\.github\.io$/.test(location.hostname)||location.hostname==="localhost";
-let avisada="",lastCheck=0;
-const recarga=()=>location.replace(location.pathname+"?u="+Date.now());
-// Con una carpeta abierta no se recarga sola (podría volver a pedir permiso): se avisa con un botón
-function actualizar(v){if(!abiertas().length&&!hoja.open){recarga();return}if(avisada!==v){avisada=v;toast("Hay una versión nueva",{label:"Actualizar",fn:recarga,ms:12000})}}
-async function buscarVersion(force){
-  if(!EN_WEB||(!force&&Date.now()-lastCheck<30000))return null;lastCheck=Date.now();
-  try{const j=await (await fetch("version.json?v="+Date.now(),{cache:"no-store"})).json(),v=typeof j.version==="string"?j.version:null;if(v&&verCmp(v,VERSION)>0)actualizar(v);return v}catch(e){return null}
-}
-setInterval(buscarVersion,5*60*1000);addEventListener("focus",()=>buscarVersion());addEventListener("pageshow",()=>buscarVersion());
-if(/[?&]u=/.test(location.search))history.replaceState(null,"",location.pathname);
-
-/* ===================== ARRANQUE ===================== */
-(async()=>{
-  const g=await DB.todas();
-  for(const r of g)if(r.handle){const x={id:r.id,nombre:r.nombre,handle:r.handle,rutas:r.rutas,viejas:r.viejas,abierta:false};RAICES.push(x);
-    try{if(await r.handle.queryPermission({mode:"read"})==="granted"){abreGuardada(x);refresca(x)}}catch(e){}}
-  render();buscarVersion();
-})();
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if(EN_WEB&&"serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}));

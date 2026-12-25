@@ -2,9 +2,9 @@
 // Service worker de Muestrario: permite usarla sin conexión.
 // CACHE y PRECACHE los escribe «node herramientas/sellar.js» a partir del contenido de los archivos:
 // al cambiar algo cambia el nombre de la caché y se borra la anterior.
-const CACHE = "muestrario-1.0-64f065b1";
-const PRECACHE = ["./","index.html","app.css?r=c1e51ffe","contenido.js?r=c1e51ffe","fuentes.js?r=c1e51ffe","carpetas.js?r=c1e51ffe","app.js?r=c1e51ffe","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
-const CRITICOS = n => n === "./" || n === "index.html" || /^(app\.css|contenido\.js|fuentes\.js|carpetas\.js|app\.js)\?r=/.test(n);
+const CACHE = "muestrario-2.0-cdef5f6d";
+const PRECACHE = ["./","index.html","app.css?r=30449a7a","contenido.js?r=30449a7a","fuentes.js?r=30449a7a","carpetas.js?r=30449a7a","datos.js?r=30449a7a","app.js?r=30449a7a","extras.js?r=30449a7a","arranque.js?r=30449a7a","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
+const CRITICOS = n => n === "./" || n === "index.html" || /^[a-z]+\.(css|js)\?r=/.test(n);
 
 self.addEventListener("install", e => {
   // La página y su código deben guardarse enteros o la instalación falla (y sigue la versión anterior);

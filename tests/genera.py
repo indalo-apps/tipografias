@@ -15,11 +15,13 @@ def hace(n, fam, est, chars, ancho=500):
         from fontTools.feaLib.builder import addOpenTypeFeaturesFromString as add; add(fb.font, "feature swsh { sub g0061 by g0062; } swsh;")
     fb.save(os.path.join(D, n))
 B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,-"; E = B + "ñÑáéíóúüÁÉÍÓÚÜ¿¡"
-hace("Alfa-Regular.ttf", "Alfa", "Regular", E); hace("Alfa-Bold.ttf", "Alfa", "Bold", E, 700); hace("Beta-Regular.ttf", "Beta", "Regular", B); hace("GammaSwsh.ttf", "Gamma", "Regular", E); hace("LT_53740.ttf", "Nombre Real", "Regular", E)
-f = TTFont(os.path.join(D, "Alfa-Regular.ttf")); f.flavor = "woff"; f.save(os.path.join(D, "Delta.woff"))
-c = TTCollection(); c.fonts = [TTFont(os.path.join(D, "Alfa-Regular.ttf")), TTFont(os.path.join(D, "Alfa-Bold.ttf"))]; c.save(os.path.join(D, "Epsilon.ttc"))
+hace("Alfa-Regular.ttf", "Alfa", "Regular", E); hace("Alfa-Bold.ttf", "Alfa", "Bold", E, 700); hace("Beta-Regular.ttf", "Beta", "Regular", B); hace("GammaSwsh.ttf", "Gamma Swsh", "Regular", E); hace("LT_53740.ttf", "Nombre Real", "Regular", E)
+hace("Adornos-Extras.ttf", "Adornos Extras", "Regular", "\u2605\u2665\u2766\u273f"); hace("Kappa-SmbdIt.ttf", "Kappa Real", "SemiBold Italic", E); hace("KappaDos-Regular.ttf", "KappaDos", "Regular", B)
+for n in ("Delta", "Epsilon", "Zeta"): hace(n + ".tmp", n, "Regular", E)
+f = TTFont(os.path.join(D, "Delta.tmp")); f.flavor = "woff"; f.save(os.path.join(D, "Delta.woff"))
+c = TTCollection(); c.fonts = [TTFont(os.path.join(D, "Epsilon.tmp")), TTFont(os.path.join(D, "Alfa-Bold.ttf"))]; c.save(os.path.join(D, "Epsilon.ttc"))
 # Como muchas de los noventa: la tabla de caracteres trae un dato mal (rangeShift) y el navegador la rechaza
-b = bytearray(open(os.path.join(D, "Alfa-Regular.ttf"), "rb").read()); import struct
+b = bytearray(open(os.path.join(D, "Zeta.tmp"), "rb").read()); import struct
 for i in range(struct.unpack(">H", b[4:6])[0]):
     if b[12 + 16 * i:16 + 16 * i] == b"cmap":
         o = struct.unpack(">I", b[20 + 16 * i:24 + 16 * i])[0]
@@ -27,3 +29,7 @@ for i in range(struct.unpack(">H", b[4:6])[0]):
             t = o + struct.unpack(">I", b[o + 8 + 8 * k:o + 12 + 8 * k])[0]
             if b[t:t + 2] == b"\0\4": b[t + 12:t + 14] = b"\0\3"
 open(os.path.join(D, "Zeta-Antigua.ttf"), "wb").write(b)
+import zipfile
+with zipfile.ZipFile(os.path.join(D, "paquete.zip"), "w", zipfile.ZIP_DEFLATED) as z:
+    z.write(os.path.join(D, "KappaDos-Regular.ttf"), "Omega/Omega-Regular.ttf"); z.writestr("Omega/leeme.txt", "hola"); z.writestr("__MACOSX/Omega/._Omega-Regular.ttf", "x")
+for n in ("Delta", "Epsilon", "Zeta"): os.remove(os.path.join(D, n + ".tmp"))

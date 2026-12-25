@@ -6,15 +6,15 @@
 //   node herramientas/sellar.js --comprobar  no escribe; falla si algo no está sellado (lo usan las pruebas)
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const RAIZ = path.join(__dirname, "..");
-const ACTIVOS = ["app.css", "contenido.js", "fuentes.js", "carpetas.js", "app.js"];
-const OTROS = ["manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-152.png", "icon-167.png", "icon-maskable-512.png", "favicon-32.png"];
+const ACTIVOS = ["app.css", "contenido.js", "fuentes.js", "carpetas.js", "datos.js", "app.js", "extras.js", "arranque.js"];
+const OTROS = ["lib/opentype.min.js", "manifest.webmanifest", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-152.png", "icon-167.png", "icon-maskable-512.png", "favicon-32.png"];
 const leer = f => fs.readFileSync(path.join(RAIZ, f));
 const huella = bufs => { const h = crypto.createHash("sha1"); bufs.forEach(b => h.update(b)); return h.digest("hex").slice(0, 8); };
 
 function calcula() {
   const r = huella(ACTIVOS.map(leer));
   let html = leer("index.html").toString("utf8");
-  html = html.replace(/(app\.css|contenido\.js|fuentes\.js|carpetas\.js|app\.js)\?r=[^"']*/g, `$1?r=${r}`);
+  html = html.replace(/(app\.css|contenido\.js|fuentes\.js|carpetas\.js|datos\.js|app\.js|extras\.js|arranque\.js)\?r=[^"']*/g, `$1?r=${r}`);
   const version = (html.match(/name="app-version" content="([^"]+)"/) || [])[1];
   if (!version) throw new Error("index.html no tiene app-version");
   const cache = `muestrario-${version}-${huella([Buffer.from(html), ...ACTIVOS.map(leer), ...OTROS.map(leer)])}`;

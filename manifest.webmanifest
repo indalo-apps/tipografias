@@ -1,6 +1,6 @@
 {
- "name": "Muestrario · Ver tipografías sin instalarlas",
- "short_name": "Muestrario",
+ "name": "Tipografías · Verlas sin instalarlas",
+ "short_name": "Tipografías",
  "description": "Mira las tipografías de tus carpetas con tu propio texto, sin instalarlas.",
  "start_url": "./",
  "scope": "./",

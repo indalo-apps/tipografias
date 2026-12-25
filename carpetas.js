@@ -1,4 +1,4 @@
-/* Muestrario · abrir carpetas, recordar las elegidas y cargar las tipografías según hacen falta.
+/* Tipografías · abrir carpetas, recordar las elegidas y cargar las tipografías según hacen falta.
    © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
 const PUEDE_CARPETAS = "showDirectoryPicker" in window;

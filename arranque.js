@@ -1,4 +1,4 @@
-/* Muestrario · instalar, actualizar y arrancar. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · instalar, actualizar y arrancar. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
 /* ===================== INSTALAR EN LA PANTALLA DE INICIO ===================== */
 const UA=navigator.userAgent;
@@ -31,7 +31,7 @@ function openInstall(){
     const [maj,min]=iosVersion(),dev=IS_IPAD?"iPad":"iPhone";
     const ver=maj?`<p class="hintbox">Tu ${dev} tiene <b>iOS ${maj}${min?"."+min:""}</b>. Estos son los pasos para esa versión.</p>`:"";
     const end=`<li><span>Si aparece <b>«Abrir como app web»</b>, déjalo activado y pulsa <span class="kbd">Añadir</span> (arriba a la derecha).</span></li>
-      <li><span>Listo: el icono <b>Muestrario</b> aparecerá en tu pantalla de inicio. Ábrela siempre desde ahí.</span></li>`;
+      <li><span>Listo: el icono <b>Tipografías</b> aparecerá en tu pantalla de inicio. Ábrela siempre desde ahí.</span></li>`;
     if(maj&&(maj<16||(maj===16&&min<4))&&IOS_OTHER){
       body=ver+`<p>En esta versión de iOS solo se puede instalar desde <b>Safari</b>:</p>
         <ol class="steps-list"><li><span>Copia el enlace y ábrelo en <b>Safari</b>. <button class="btn" id="inst-copy" style="margin-top:6px">Copiar enlace</button></span></li>
@@ -82,10 +82,10 @@ setInterval(buscarVersion,5*60*1000);addEventListener("focus",()=>buscarVersion(
 if(/[?&]u=/.test(location.search))history.replaceState(null,"",location.pathname);
 
 /* ===================== ARRANQUE ===================== */
-// Con la app instalada en Chrome o Edge, «Abrir con Muestrario» entrega aquí los archivos
+// Con la app instalada en Chrome o Edge, «Abrir con Tipografías» entrega aquí los archivos
 if("launchQueue" in window)launchQueue.setConsumer(async p=>{if(!p.files||!p.files.length)return;await listo;const fs=(await Promise.all(p.files.map(h=>h.getFile().catch(()=>null)))).filter(Boolean);closeSheet();if(fs.length)deArchivos(fs,true)});
 // Una ventana abierta con la versión anterior no deja preparar los datos: se dice, y al cerrarla sigue sola
-function esperaOtraVentana(){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Muestrario</h1><p>Parece que hay otra pestaña o ventana abierta con la versión anterior. Ciérrala, o toca allí «Actualizar», y esta seguirá sola. No se pierde nada.</p></main>`}
+function esperaOtraVentana(){$("#app").className="hola";$("#app").innerHTML=`<main class="bien"><h1>Cierra la otra pestaña de Tipografías (antes Muestrario)</h1><p>Parece que hay otra pestaña o ventana abierta con la versión anterior. Ciérrala, o toca allí «Actualizar», y esta seguirá sola. No se pierde nada.</p></main>`}
 const listo=(async()=>{
   await traeDatos();const g=await DB.todas();
   for(const r of g)if(r.handle){const x={...r,abierta:false};RAICES.push(x);

@@ -1,4 +1,4 @@
-/* Muestrario · leer una tipografía y deducir su familia. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · leer una tipografía y deducir su familia. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
 const EXTS = ["otf", "ttf", "ttc", "otc", "woff2", "woff"];
 const EXT_VIEJAS = ["pfb", "pfm", "afm", "fon", "eot", "dfont"];

@@ -1,6 +1,8 @@
-# Muestrario · Ver tipografías sin instalarlas
+# Tipografías · Verlas sin instalarlas
 
 © 2026 **Carlos Moreno Otto**. Todos los derechos reservados (ver [LICENSE](LICENSE)).
+
+Antes se llamaba «Muestrario» (hasta la 2.0.2). Por dentro se conservan las claves antiguas (`muestrario`, `_muestrario/`) para no perder lo guardado.
 
 Eliges una carpeta y ves todas sus tipografías (.otf, .ttf, .ttc, .woff, .woff2) con tu propio texto, sin instalarlas. Agrupa por familias, junta las repetidas, busca por nombre, guarda favoritas y enseña de cada una sus letras, si le faltan eñes o tildes, sus adornos OpenType, sus datos y dónde está. Nada sale del ordenador.
 
@@ -10,7 +12,7 @@ Pensada para carpetas grandes (más de 50.000 archivos) y en la nube: al abrir l
 
 En Chrome y Edge recuerda la carpeta. En Safari y Firefox hay que elegirla cada vez.
 
-Se publica con GitHub Pages: https://indalo-apps.github.io/muestrario/
+Se publica con GitHub Pages: https://indalo-apps.github.io/tipografias/
 
 ## Archivos
 `index.html`, `app.css`, `contenido.js` (textos y novedades), `fuentes.js` (familia por el nombre y lectura del archivo), `carpetas.js` (carpetas, zip y carga bajo demanda), `app.js` (lista y ficha), `datos.js` (listas y notas, dato a dato con su hora), `extras.js` (repasar, comparar, lienzo, catálogo, informe), `arranque.js` (instalar y actualizar), `lib/` (opentype.js, solo se carga al sacar un contorno), `sw.js` (sin conexión), `herramientas/` y `tests/`.

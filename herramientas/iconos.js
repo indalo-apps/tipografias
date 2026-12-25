@@ -12,6 +12,6 @@ const svg = (k, w = 1024, h = 1024, x = "") => `<svg xmlns="http://www.w3.org/20
   const png = async (n, s, w, h) => { await p.setViewportSize({ width: w, height: h }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${w}px;height:${h}px}</style>${s}`); await p.screenshot({ path: path.join(RAIZ, n) }); };
   for (const [n, t] of [["icon-1024.png", 1024], ["icon-512.png", 512], ["icon-192.png", 192], ["apple-touch-icon.png", 180], ["icon-167.png", 167], ["icon-152.png", 152], ["favicon-32.png", 32]]) await png(n, svg(1), t, t);
   await png("icon-maskable-512.png", svg(.78), 512, 512);
-  await png("og.png", svg(1, 1200, 630, `<g transform="translate(20 40) scale(.54)">${letra(1)}</g><text x="620" y="300" font-family="sans-serif" font-weight="700" font-size="92" fill="${P}">Muestrario</text><text x="624" y="366" font-family="sans-serif" font-size="36" fill="${P}">Ver tipografías sin instalarlas</text>`), 1200, 630);
+  await png("og.png", svg(1, 1200, 630, `<g transform="translate(20 40) scale(.54)">${letra(1)}</g><text x="620" y="300" font-family="sans-serif" font-weight="700" font-size="92" fill="${P}">Tipografías</text><text x="624" y="366" font-family="sans-serif" font-size="36" fill="${P}">Verlas sin instalarlas</text>`), 1200, 630);
   await b.close();
 })();

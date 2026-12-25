@@ -1,6 +1,6 @@
-/* Muestrario · Ver tipografías sin instalarlas. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · Verlas sin instalarlas. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const KEY="muestrario";
+const KEY="muestrario"; // el nombre antiguo de la app: no cambiarlo (ni la base de datos ni «_muestrario»), que ahí están las listas y notas
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

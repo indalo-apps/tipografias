@@ -1,8 +1,9 @@
-/* Muestrario · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const VERSION = "2.0.2";
+const VERSION = "2.1";
 // La más nueva arriba; frases cortas.
 const NOVEDADES = [
+  ["2.1", ["La app se llama ahora <b>Tipografías</b> (antes Muestrario) y tiene dirección nueva. Tus carpetas, listas, favoritas y notas siguen igual. Si la tenías instalada, vuelve a instalarla desde aquí."]],
   ["2.0.2", ["Si hay otra pestaña abierta con la versión anterior, la app lo dice en lugar de quedarse en blanco."]],
   ["2.0", [
     "<b>Repasar</b>: una a una en grande, con las teclas → siguiente, F favorita y X descartar. Las descartadas dejan de salir.",

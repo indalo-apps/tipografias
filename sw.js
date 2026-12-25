@@ -1,9 +1,9 @@
 // © 2026 Carlos Moreno Otto. Todos los derechos reservados.
-// Service worker de Muestrario: permite usarla sin conexión.
+// Service worker de Tipografías: permite usarla sin conexión.
 // CACHE y PRECACHE los escribe «node herramientas/sellar.js» a partir del contenido de los archivos:
 // al cambiar algo cambia el nombre de la caché y se borra la anterior.
-const CACHE = "muestrario-2.0.2-0a7522fd";
-const PRECACHE = ["./","index.html","app.css?r=122abf43","contenido.js?r=122abf43","fuentes.js?r=122abf43","carpetas.js?r=122abf43","datos.js?r=122abf43","app.js?r=122abf43","extras.js?r=122abf43","arranque.js?r=122abf43","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
+const CACHE = "tipografias-2.1-56c64756";
+const PRECACHE = ["./","index.html","app.css?r=3ff88155","contenido.js?r=3ff88155","fuentes.js?r=3ff88155","carpetas.js?r=3ff88155","datos.js?r=3ff88155","app.js?r=3ff88155","extras.js?r=3ff88155","arranque.js?r=3ff88155","lib/opentype.min.js","manifest.webmanifest","apple-touch-icon.png","icon-192.png","icon-512.png","icon-152.png","icon-167.png","icon-maskable-512.png","favicon-32.png"];
 const CRITICOS = n => n === "./" || n === "index.html" || /^[a-z]+\.(css|js)\?r=/.test(n);
 
 self.addEventListener("install", e => {
@@ -17,7 +17,7 @@ self.addEventListener("install", e => {
   self.skipWaiting();
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("muestrario-") && k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^(tipografias|muestrario)-/.test(k) && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {

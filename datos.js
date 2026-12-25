@@ -1,4 +1,4 @@
-/* Muestrario · favoritas, listas, descartadas, notas y etiquetas. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · favoritas, listas, descartadas, notas y etiquetas. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
 // Cada dato va suelto con su hora: PLANO[«clave⇥campo»] = [valor, hora]. Al juntar dos dispositivos gana, dato a dato, el más reciente.
 // Campos de una familia: «l:<lista>» 1/0 · «d» 1/0 (descartada) · «n» nota · «e:<etiqueta>» 1/0. De una lista: clave «» y campo «lista:<id>» = nombre o null

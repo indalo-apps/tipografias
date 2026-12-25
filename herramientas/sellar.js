@@ -17,7 +17,7 @@ function calcula() {
   html = html.replace(/(app\.css|contenido\.js|fuentes\.js|carpetas\.js|datos\.js|app\.js|extras\.js|arranque\.js)\?r=[^"']*/g, `$1?r=${r}`);
   const version = (html.match(/name="app-version" content="([^"]+)"/) || [])[1];
   if (!version) throw new Error("index.html no tiene app-version");
-  const cache = `muestrario-${version}-${huella([Buffer.from(html), ...ACTIVOS.map(leer), ...OTROS.map(leer)])}`;
+  const cache = `tipografias-${version}-${huella([Buffer.from(html), ...ACTIVOS.map(leer), ...OTROS.map(leer)])}`;
   const precache = ["./", "index.html", ...ACTIVOS.map(f => `${f}?r=${r}`), ...OTROS];
   let sw = leer("sw.js").toString("utf8");
   sw = sw.replace(/^const CACHE = .*$/m, `const CACHE = ${JSON.stringify(cache)};`).replace(/^const PRECACHE = .*$/m, `const PRECACHE = ${JSON.stringify(precache)};`);

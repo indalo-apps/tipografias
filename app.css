@@ -1,4 +1,4 @@
-/* Muestrario · estilos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
+/* Tipografías · estilos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 :root{--bg:#f3f4f1;--card:#ffffff;--card2:#e7e9e4;--line:#c9cdc5;--text:#16191c;--muted:#53595d;--accent:#16191c;--accent-ink:#16191c;--btn-ink:#ffffff;--pauta:#dfe3dc;--marca:#1c4fa1;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);color-scheme:light}
 :root[data-theme="dark"]{--bg:#121416;--card:#1b1e21;--card2:#282c30;--line:#42484d;--text:#f1f2ee;--muted:#b3b9bd;--accent:#f1f2ee;--accent-ink:#f1f2ee;--btn-ink:#16191c;--pauta:#2b3034;--marca:#a9c6ff;color-scheme:dark}
 [hidden]{display:none!important}

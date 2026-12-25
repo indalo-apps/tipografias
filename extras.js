@@ -1,4 +1,4 @@
-/* Muestrario · repasar, comparar, lienzo, catálogo, filtros, informe de copias y zip.
+/* Tipografías · repasar, comparar, lienzo, catálogo, filtros, informe de copias y zip.
    © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
 const boton=(h,i,t,v)=>`<button class="btn" data-h="${h}"${v!=null?` data-v="${esc(v)}"`:""}>${i||""}${t}</button>`;
@@ -25,7 +25,7 @@ ACC.enLista=(id,b)=>{const it=ficha.it;ponLista(it,id,!enLista(it,id));refrescaF
 ACC.ponEt=()=>{const i=$("#et-n"),v=i.value.trim().replace(/\s+/g," ");if(!v){i.focus();return}const igual=Object.keys(cuentas().e).find(e=>llano(e)===llano(v))||v[0].toUpperCase()+v.slice(1);ponEtiqueta(ficha.it,igual,1);i.value="";refrescaFicha();i.focus()};
 ACC.quitaEt=v=>{ponEtiqueta(ficha.it,v,0);refrescaFicha();$("#et-n").focus()};
 ACC.descartaFicha=(v,b)=>{const it=ficha.it,s=!descartada(it);ponDescarte(it,s);b.querySelector("span").textContent=s?"Recuperar":"Descartar";refrescaFicha();toast(s?"Descartada: ya no saldrá en la lista":"Recuperada")};
-ACC.copiaDatos=()=>download("muestrario-listas-y-notas.json",JSON.stringify({app:KEY,v:2,plano:PLANO}),"application/json");
+ACC.copiaDatos=()=>download("tipografias-listas-y-notas.json",JSON.stringify({app:KEY,v:2,plano:PLANO}),"application/json");
 ACC.pideCopia=()=>$("#in-copia").click();
 ACC.refr=id=>{closeSheet();refresca(raiz(id))};ACC.olvida=id=>{closeSheet();olvida(raiz(id))};
 ACC.sync=async(id,b)=>{const r=raiz(id);
@@ -219,7 +219,7 @@ ACC.informe=async()=>{
     porTam.forEach(c=>{c.sort((a,b)=>mejor(a)-mejor(b));c.forEach((f,i)=>{if(c.length>1){if(i){sobra+=T.get(f);nS++}filas.push([f,i?"Copia":"Conservar"])}else if(ext.size>1){filas.push([f,"Otro formato"]);nF++}})})});
   const cel=x=>/[;"\n]/.test(x)?`"${String(x).replace(/"/g,'""')}"`:/^[=+@-]/.test(x)?"'"+x:x,csv="\ufeff"+[["Tipografía","Estilo","Qué es","Formato","KB","Archivo","Carpeta"],...filas.map(([f,q])=>[f.fam,f.leg,q,f.ext,Math.round(T.get(f)/1024),f.n,f.k.slice(0,f.k.length-f.n.length-1)])].map(r=>r.map(cel).join(";")).join("\r\n");
   openSheet("Informe de copias",`<p class="cifra"><b>${num(nS)}</b> copias que sobran · <b>${num(Math.round(sobra/1e6))} MB</b></p><p>Son archivos con el mismo nombre y el mismo tamaño que otro. Además, ${varios(nF,"archivo es","archivos son")} la misma tipografía en otro formato.</p><p class="hint">La lista se abre con Excel o Numbers y dice de cada uno si es «Conservar», «Copia» u «Otro formato». La app no borra nada: revísala antes de borrar tú.</p>`,`<button class="btn primary block" id="inf-b">Descargar la lista (CSV)</button>`);
-  $("#inf-b").onclick=()=>download("muestrario-copias.csv",csv,"text/csv;charset=utf-8");
+  $("#inf-b").onclick=()=>download("tipografias-copias.csv",csv,"text/csv;charset=utf-8");
 };
 
 /* ===================== MIRAR DENTRO DE LOS ZIP ===================== */
@@ -241,17 +241,17 @@ function verAjustes(){
   <h3>Listas y notas</h3><p class="hint">Se guardan en este navegador. Haz una copia de vez en cuando.</p>
   <div class="acciones izq"><button class="btn" data-h="copiaDatos">${IC.baja}Descargar copia</button><button class="btn" data-h="pideCopia">${IC.sube}Añadir desde una copia</button></div>
   <h3>Instalar la app</h3>${isStandalone()?`<p class="hint">✓ Ya la estás usando como app instalada.</p>`:`<button class="btn" id="set-install">${IC.movil}Cómo instalarla</button>`}
-  <h3>Acerca de</h3><div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Muestrario</b><br><span class="hint">Carlos Moreno Otto</span></div></div>
+  <h3>Acerca de</h3><div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Tipografías</b><br><span class="hint">Carlos Moreno Otto</span></div></div>
   <p class="hint">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
-  <div class="acciones"><a class="btn" href="https://github.com/indalo-apps/muestrario/issues" target="_blank" rel="noopener">${IC.mail}Contacto y sugerencias</a><button class="btn" id="privacy">${IC.candado}Privacidad</button></div>
+  <div class="acciones"><a class="btn" href="https://github.com/indalo-apps/tipografias/issues" target="_blank" rel="noopener">${IC.mail}Contacto y sugerencias</a><button class="btn" id="privacy">${IC.candado}Privacidad</button></div>
   <h3>Fuentes</h3><p class="hint">Iconos y dibujos propios. Los contornos de las letras se sacan con opentype.js (licencia MIT).</p>
   <h3>Aviso</h3><p class="hint">La app no incluye tipografías: enseña las tuyas. Cada una tiene su licencia; compruébala antes de usarla en un trabajo. La app puede contener errores.</p>
   <h3>Versión</h3><p class="hint">Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
   <div class="acciones"><button class="btn" id="set-upd">${IC.recarga}Buscar actualizaciones</button><button class="btn" id="set-nov">${IC.chispas}Ver novedades</button></div><p class="hint" id="upd-msg" role="status"></p></div>`,"");
 }
-const verPrivacidad=()=>openSheet("Privacidad",`<p>Muestrario no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas dentro de esta carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
+const verPrivacidad=()=>openSheet("Privacidad",`<p>La app no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas dentro de esta carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
 async function traeCopia(a){
   try{const o=JSON.parse(await a.text());if(o.app!==KEY)throw 0;let n=0;
     if(o.plano)n=junta(PLANO,o.plano);else if(Array.isArray(o.favoritas))o.favoritas.filter(x=>typeof x==="string").forEach(x=>{const c=familiaDe(x.slice(x.lastIndexOf("/")+1)).clave;if(!de(c).l.has("fav")){apuntaDato(c,"l:fav",1);n++}});else throw 0;
-    reindexa();guardaDatos();render();toast(n?`Copia añadida: ${varios(n,"cambio","cambios")}`:"Ya lo tenías todo")}catch(e){toast("Ese archivo no es una copia de Muestrario")}
+    reindexa();guardaDatos();render();toast(n?`Copia añadida: ${varios(n,"cambio","cambios")}`:"Ya lo tenías todo")}catch(e){toast("Ese archivo no es una copia de esta app")}
 }

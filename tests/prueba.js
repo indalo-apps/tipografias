@@ -1,4 +1,4 @@
-// Pruebas de Muestrario (Playwright). Uso: npm i playwright axe-core · node tests/prueba.js
+// Pruebas de Tipografías (Playwright). Uso: npm i playwright axe-core · node tests/prueba.js
 const http = require("http"), fs = require("fs"), path = require("path"), cp = require("child_process"), { chromium } = require("playwright");
 const axe = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8"), ROOT = path.join(__dirname, ".."), CAP = process.env.CAPTURAS;
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -66,7 +66,7 @@ const monta = (pg, c) => pg.evaluate(async c => {
     await tarj("Alfa").locator(".ver").click(); await pg.waitForSelector("#fi .enorme"); await pg.click('[data-est]:has-text("Negrita")'); await pg.waitForFunction(() => /versión distinta/.test(document.querySelector("#fi .rutas")?.innerText)); ok++; await cierra();
     // Repasar con teclas
     await pg.click("#rep"); await pg.waitForSelector("#rp-m.mu"); await accesible(pg, "repasar"); await pg.keyboard.press("x"); await pg.keyboard.press("f"); await pg.keyboard.press("ArrowRight"); eq("va por la tercera", await pg.locator("#rp-c").innerText(), "3 de 5"); await cierra(); await listo(pg, 4);
-    si("la descartada no sale", /^4 familias/.test(await cuenta())); eq("y sale en Descartadas", await pg.locator('.ir:has-text("Descartadas") i').innerText(), "1");
+    await pg.waitForFunction(() => /^4 familias/.test(document.querySelector("#cuenta").textContent)); ok++; // la lista se repinta un instante después de cerrar eq("y sale en Descartadas", await pg.locator('.ir:has-text("Descartadas") i').innerText(), "1");
     await pg.click('.ir:has-text("Descartadas")'); await listo(pg, 1); await pg.click(".ver"); await pg.waitForSelector("#fi .enorme"); await pg.click('[data-h="descartaFicha"]'); await cierra(); await pg.click('.ir:has-text("Todas")'); await listo(pg, 5);
     // Filtros
     await pg.click("#fil"); await accesible(pg, "filtros"); await pg.click('[data-v="esp"]'); await cierra(); await listo(pg, 3); si("filtro de eñes", /^3 familias/.test(await cuenta())); await pg.click("#fil"); await pg.click('[data-v="flor"]'); await cierra(); await pg.waitForFunction(() => /^1 familia /.test(document.querySelector("#cuenta").textContent)); ok++; await pg.click("#fil"); await pg.click('[data-h="sinFiltros"]'); await listo(pg, 5);

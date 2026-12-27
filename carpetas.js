@@ -20,7 +20,7 @@ const DB = {
   },
   async haz(que, modo, fn) { try { const db = await this.abrir(); return await new Promise((s, n) => { const t = db.transaction(que, modo), q = fn(t.objectStore(que)); t.oncomplete = () => s(q ? q.result : true); t.onerror = t.onabort = () => n(t.error); }); } catch (e) { return null; } },
   todas() { return this.haz("raices", "readonly", s => s.getAll()); }, // null si no se ha podido leer
-  pon(r) { if (!r.handle) return; return this.haz("raices", "readwrite", s => s.put({ id: r.id, nombre: r.nombre, handle: r.handle, rutas: FUENTES.filter(f => f.r === r.id && !f.z).map(f => f.p), viejas: r.viejas || 0, extras: r.extras || [], zips: r.zips || [], enzip: r.enzip || {}, nuevas: r.nuevas || {}, fallidas: r.fallidas || [], sync: !!r.sync })); },
+  pon(r) { if (!r.handle) return; return this.haz("raices", "readwrite", s => s.put({ id: r.id, nombre: r.nombre, handle: r.handle, rutas: r.rutas || FUENTES.filter(f => f.r === r.id && !f.z).map(f => f.p), vista: r.vista || 0, viejas: r.viejas || 0, extras: r.extras || [], zips: r.zips || [], enzip: r.enzip || {}, nuevas: r.nuevas || {}, fallidas: r.fallidas || [], sync: !!r.sync })); },
   quita(id) { return this.haz("raices", "readwrite", s => s.delete(id)); },
   quitaFichas(nombre) { return this.haz("fichas", "readwrite", s => s.delete(IDBKeyRange.bound(nombre + "/", nombre + "/\uffff"))); }
 };

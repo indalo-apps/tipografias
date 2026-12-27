@@ -14,6 +14,8 @@ En Chrome y Edge recuerda la carpeta. En Safari y Firefox hay que elegirla cada 
 
 Se publica con GitHub Pages: https://indalo-apps.github.io/tipografias/
 
+**Versión 3.1**: Ajustes en tarjetas con estados, «Deshacer» al quitar una carpeta y fecha de la última copia (`muestrario.copia`).
+
 **Versión 3.0**: listas, notas y descartes por tipografía (clave `~familia` en `datos.js`; lo guardado hasta la 2.1, por nombre de archivo, se sigue leyendo), recuperar una copia tal cual, nombres reales sin recortar y los 31 puntos de la auditoría de la 2.1.
 
 ## Archivos

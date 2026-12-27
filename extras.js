@@ -26,14 +26,15 @@ ACC.enLista=(id,b)=>{const it=ficha.it;ponLista(it,id,!enLista(it,id));refrescaF
 ACC.ponEt=()=>{const i=$("#et-n"),v=i.value.trim().replace(/\s+/g," ");if(!v){i.focus();return}const igual=Object.keys(cuentas().e).find(e=>llano(e)===llano(v))||v[0].toUpperCase()+v.slice(1);ponEtiqueta(ficha.it,igual,1);i.value="";refrescaFicha();i.focus()};
 ACC.quitaEt=v=>{ponEtiqueta(ficha.it,v,0);refrescaFicha();$("#et-n").focus()};
 ACC.descartaFicha=(v,b)=>{const it=ficha.it,s=!descartada(it);ponDescarte(it,s);b.querySelector("span").textContent=s?"Recuperar":"Descartar";refrescaFicha();toast(s?"Descartada: ya no saldrá en la lista":"Recuperada")};
-ACC.copiaDatos=()=>download("tipografias-listas-y-notas.json",JSON.stringify({app:KEY,v:3,fecha:Date.now(),plano:PLANO}),"application/json");
+ACC.copiaDatos=()=>{download("tipografias-listas-y-notas.json",JSON.stringify({app:KEY,v:3,fecha:Date.now(),plano:PLANO}),"application/json");apuntaCopia();ajRefresca();toast("Copia descargada")};
 ACC.pideCopia=()=>$("#in-copia").click();
 ACC.refr=id=>{closeSheet();refresca(raiz(id))};ACC.olvida=id=>{closeSheet();olvida(raiz(id))};
-ACC.sync=async(id,b)=>{const r=raiz(id);
-  if(r.sync){r.sync=false;r.sinPermiso=false;b.setAttribute("aria-pressed","false");DB.pon(r);toast("Ya no se guarda en la carpeta. Lo guardado hasta ahora sigue ahí.");return}
-  let ok=false;try{ok=await r.handle.requestPermission({mode:"readwrite"})==="granted"}catch(e){}
-  if(!ok){toast("Sin tu permiso no se puede escribir en la carpeta");return}
-  r.sync=true;DB.pon(r);await leeCarpeta(r);const bien=await escribeCarpeta(r);b.setAttribute("aria-pressed","true");toast(bien?"Listas y notas guardadas en la carpeta":"No se ha podido escribir en la carpeta")};
+const pidePermiso=async r=>{try{return await r.handle.requestPermission({mode:"readwrite"})==="granted"}catch(e){return false}};
+ACC.sync=async id=>{const r=raiz(id);
+  if(r.sync){r.sync=false;r.sinPermiso=false;DB.pon(r);ajRefresca();toast("Ya no se guarda en la carpeta. Lo guardado hasta ahora sigue ahí.");return}
+  if(!await pidePermiso(r)){toast("Sin tu permiso no se puede escribir en la carpeta");return}
+  r.sync=true;DB.pon(r);await leeCarpeta(r);const bien=await escribeCarpeta(r);ajRefresca();toast(bien?"Listas y notas guardadas en la carpeta":"No se ha podido escribir en la carpeta")};
+ACC.daPermiso=async id=>{const r=raiz(id);if(!await pidePermiso(r)){toast("Sin tu permiso no se puede escribir en la carpeta");return}await leeCarpeta(r);const bien=await escribeCarpeta(r);ajRefresca();toast(bien?"Listas y notas guardadas en la carpeta":"No se ha podido escribir en la carpeta")};
 
 /* ===================== IR A UNA LETRA, FILTROS Y MÁS ===================== */
 function verLetras(){
@@ -247,28 +248,63 @@ async function miraZip({r,z}){const es=await leeZip(await porRuta(r,z));r.enzip[
 ACC.zipUno=async(i,b)=>{const x=listaZips()[i];b.disabled=true;b.textContent="Mirando…";let t;try{const n=await miraZip(x);t=n?varios(n,"tipografía","tipografías"):"Sin tipografías";DB.pon(x.r);ordena();pintaLado();pintaTodo()}catch(e){t="No se ha podido abrir"}const s=document.createElement("small");s.textContent=t;b.replaceWith(s)};
 ACC.zipTodos=async()=>{const l=listaZips().filter(x=>!x.e),di=avance("Mirando los .zip","Puedes parar cuando quieras."),p={v:false};hoja._al=()=>{p.v=true};let n=0,m=0;await porTandas(l,3,async x=>{try{n+=await miraZip(x)}catch(e){m++}},di,()=>p.v);new Set(l.map(x=>x.r)).forEach(r=>DB.pon(r));hoja._al=null;if(!p.v)closeSheet();ordena();pintaLado();pintaTodo();toast(`${varios(n,"tipografía encontrada","tipografías encontradas")}${m?`; ${num(m)} .zip no se han podido abrir`:""}`)};
 /* ===================== AJUSTES ===================== */
-function verAjustes(){
-  const vj=RAICES.reduce((a,r)=>a+(r.viejas||0),0);
-  openSheet("Ajustes",`<div class="set"><h3>Apariencia</h3><p class="hint" id="fs-l">Tamaño de la letra de la app</p>
-  <div class="seg" role="group" aria-labelledby="fs-l">${FS.map(f=>`<button data-fsz="${f[0]}" aria-pressed="${PREF.fs===f[0]}">${f[1]}</button>`).join("")}</div>
-  <p class="hint" id="th-l">Tema</p><div class="seg" role="group" aria-labelledby="th-l">${THEMES.map(t=>`<button data-theme-set="${t[0]}" aria-pressed="${PREF.theme===t[0]}">${t[1]}</button>`).join("")}</div>
-  ${RAICES.length?`<h3>Carpetas</h3><ul class="rutas">${RAICES.map(r=>`<li><span>${esc(limpiaNom(r.nombre))}</span>${r.handle&&r.abierta?`<button class="btn" data-h="refr" data-v="${r.id}">Buscar cambios</button>`:""}<button class="btn" data-h="olvida" data-v="${r.id}">Quitar de la app</button>${r.handle&&r.abierta?`<button class="tog ent" data-h="sync" data-v="${r.id}" aria-pressed="${!!r.sync}">Guardar listas y notas dentro de esta carpeta</button>${r.sync&&r.sinPermiso?`<p class="aviso">Falta tu permiso para escribir. Toca dos veces el botón de arriba para darlo.</p>`:""}`:""}</li>`).join("")}</ul>
-  <p class="hint">Si la carpeta está en OneDrive o iCloud, así tienes las mismas listas en todos tus ordenadores. La app solo escribe en una subcarpeta llamada «_muestrario»; tus tipografías no se tocan.</p>`:""}
-  ${vj?`<p class="hint">Hay ${varios(vj,"archivo","archivos")} PostScript Type 1 (.pfb), un formato antiguo que los navegadores no pueden mostrar.</p>`:""}
-  <h3>Listas y notas</h3><p class="hint">Se guardan en este navegador. Haz una copia de vez en cuando. Al recuperarla, la app te dice antes qué cambiaría.</p>
-  <div class="acciones izq"><button class="btn" data-h="copiaDatos">${IC.baja}Descargar copia</button><button class="btn" data-h="pideCopia">${IC.sube}Recuperar una copia</button></div>
-  ${BORRADAS.size?`<p class="hint">Listas borradas</p><div class="acciones izq">${[...BORRADAS].map(([id,n])=>boton("listaVuelve",IC.recarga,`Recuperar «${esc(n)}»`,id)).join("")}</div>`:""}
-  <h3>Instalar la app</h3>${isStandalone()?`<p class="hint">✓ Ya la estás usando como app instalada.</p>`:`<button class="btn" id="set-install">${IC.movil}Cómo instalarla</button>`}
-  <h3>Acerca de</h3><div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Tipografías</b><br><span class="hint">Carlos Moreno Otto</span></div></div>
-  <p class="hint">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
-  <div class="acciones"><a class="btn" href="https://github.com/indalo-apps/tipografias/issues" target="_blank" rel="noopener">${IC.mail}Contacto y sugerencias</a><button class="btn" id="privacy">${IC.candado}Privacidad</button></div>
-  <h3>Fuentes</h3><p class="hint">Iconos y dibujos propios. Los contornos de las letras se sacan con opentype.js (licencia MIT).</p>
-  <h3>Aviso</h3><p class="hint">La app no incluye tipografías: enseña las tuyas. Cada una tiene su licencia; compruébala antes de usarla en un trabajo. La app puede contener errores.</p>
-  <h3>Versión</h3><p class="hint">Versión ${VERSION}. Se actualiza sola cuando hay una versión nueva.</p>
-  <div id="set-ya-h"${nueva?"":" hidden"}><p class="hint">Hay una versión nueva: la <span>${esc(nueva)}</span>.</p><button class="btn primary block" id="set-ya">${IC.recarga}Actualizar ahora</button></div>
-  <div class="acciones"><button class="btn" id="set-upd">${IC.recarga}Buscar actualizaciones</button><button class="btn" id="set-nov">${IC.chispas}Ver novedades</button></div><p class="hint" id="upd-msg" role="status"></p></div>`,"");
+// Cada grupo es una tarjeta y cada apartado una fila con su estado. Lo pendiente lleva punto y letra gruesa: no depende del color
+const hace=t=>{const d=x=>new Date(x).setHours(0,0,0,0),n=Math.round((d(Date.now())-d(t))/864e5);return n<=0?"hoy":n===1?"ayer":`hace ${num(n)} días`};
+const pend=t=>`<b class="pend"><span aria-hidden="true">● </span>${t}</b>`;
+const estado=t=>t?`<span class="e">${t}</span>`:"";
+const fila=(q,i,t,e,fin)=>`<button class="f" ${q}>${i}<span class="n">${t}${estado(e)}</span>${fin===undefined?IC.chev:fin}</button>`;
+const tarjetaAj=(t,f)=>`<h3>${t}</h3><div class="tj">${f}</div>`;
+// Copia de seguridad: cuándo fue la última y si hay algo apuntado después
+const KC=KEY+".copia",apuntaCopia=()=>store.set(KC,Math.max(Date.now(),...Object.values(PLANO).map(x=>x[1])));
+function estadoCopia(){
+  const t=+store.get(KC,0)||0,l=Object.values(PLANO);if(!l.length)return "Todavía no hay listas ni notas";
+  const n=l.some(x=>x[1]>t),enCarpeta=RAICES.some(r=>r.sync&&r.abierta&&!r.sinPermiso);
+  if(!n)return `Al día · última copia, ${hace(t)}`;
+  const s=t?`Hay cambios desde la última copia (${hace(t)})`:"Sin ninguna copia";return enCarpeta?`${s}, pero se guardan en tu carpeta`:pend(s);
 }
-const verPrivacidad=()=>openSheet("Privacidad",`<p>La app no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas dentro de esta carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta y lo leído de sus tipografías, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
+function estadoCarpeta(r){
+  if(r.contando!=null)return "Buscando tipografías…";
+  const n=r.rutas?r.rutas.length:FUENTES.reduce((a,f)=>a+(f.r===r.id&&!f.z?1:0),0),c=varios(n,"archivo","archivos");
+  if(!r.abierta)return `${c} · ${pend("falta tu permiso para abrirla")}`;
+  return [c,r.handle?r.vista&&`revisada ${hace(r.vista)}`:"solo hasta que cierres la app",r.viejas&&varios(r.viejas,"antiguo no se puede ver","antiguos no se pueden ver")].filter(Boolean).join(" · ");
+}
+function filasCarpeta(r){
+  const n=esc(limpiaNom(r.nombre)),v=`data-v="${esc(r.id)}"`;
+  return fila(`data-h="carpeta" ${v}`,IC.carpeta,n,estadoCarpeta(r))+(r.handle&&r.abierta?`<button class="f" role="switch" data-h="sync" ${v} aria-checked="${!!r.sync}">${IC.nube}<span class="n">Guardar listas y notas en la carpeta<span class="sr"> «${n}»</span>${estado(r.sync?"Sí":"No · sirve para tenerlas en todos tus ordenadores")}</span><i class="sw" aria-hidden="true"></i></button>`
+    +(r.sync&&r.sinPermiso?`<div class="f">${IC.candado}<span class="n">${pend("Falta tu permiso para escribir en la carpeta")}</span><button class="btn" data-h="daPermiso" ${v}>Dar permiso</button></div>`:""):"");
+}
+let alDia=false;
+const cuerpoAj=()=>`${tarjetaAj("Apariencia",`<div class="f op"><span id="fs-l">Letra</span><div class="seg" role="group" aria-labelledby="fs-l">${FS.map(f=>`<button data-fsz="${f[0]}" aria-pressed="${PREF.fs===f[0]}">${f[1]}</button>`).join("")}</div></div>
+  <div class="f op"><span id="th-l">Tema</span><div class="seg" role="group" aria-labelledby="th-l">${THEMES.map(t=>`<button data-theme-set="${t[0]}" aria-pressed="${PREF.theme===t[0]}">${t[1]}</button>`).join("")}</div></div>`)}
+  ${tarjetaAj("Carpetas",RAICES.map(filasCarpeta).join("")+fila('data-h="masCarpeta"',IC.mas,RAICES.length?"Añadir otra carpeta":"Abrir una carpeta","",""))}
+  ${tarjetaAj("Listas y notas",fila('data-h="copiaDatos"',IC.baja,"Descargar copia",estadoCopia(),"")+fila('data-h="pideCopia"',IC.sube,"Recuperar una copia","Antes te dice qué cambiaría","")+(BORRADAS.size?fila('data-h="borradas"',IC.papelera,"Listas borradas",BORRADAS.size===1?"1 se puede recuperar":`${num(BORRADAS.size)} se pueden recuperar`):""))}
+  ${tarjetaAj("La app",`<div class="f" id="set-ya-h"${nueva?"":" hidden"}>${IC.chispas}<span class="n">${pend(`Hay una versión nueva: la <span id="set-ya-v">${esc(nueva)}</span>`)}</span><button class="btn primary" id="set-ya">Actualizar ahora</button></div>
+  <div class="f">${IC.recarga}<span class="n">Versión ${VERSION}<span class="e" id="upd-msg" role="status">${alDia?"Al día. Se actualiza sola.":"Se actualiza sola"}</span></span><button class="btn" id="set-upd" aria-label="Buscar actualizaciones">Buscar</button></div>
+  ${fila('id="set-nov"',IC.chispas,"Novedades")}
+  ${isStandalone()?`<div class="f">${IC.movil}<span class="n">Instalar la app${estado("✓ Ya la estás usando instalada")}</span></div>`:fila('id="set-install"',IC.movil,"Instalar la app")}
+  <a class="f" href="https://github.com/indalo-apps/tipografias/issues" target="_blank" rel="noopener">${IC.mail}<span class="n">Contacto y sugerencias${estado("Se abre en GitHub")}</span>${IC.fuera}</a>
+  ${fila('id="privacy"',IC.candado,"Privacidad")}${fila('data-h="creditos"',IC.info,"Créditos y aviso")}`)}
+  <p class="hint pie-aj">Tipografías · © 2026 Carlos Moreno Otto</p>`;
+function verAjustes(){openSheet("Ajustes",`<div class="set" id="aj-c">${cuerpoAj()}</div>`,"")}
+// Vuelve a pintar Ajustes, si está abierto, sin perder el sitio ni el foco
+const cualFoco=()=>{const a=document.activeElement;return !a||!hoja.contains(a)?"":a.id?"#"+CSS.escape(a.id):a.dataset.h?`[data-h="${a.dataset.h}"]`+(a.dataset.v?`[data-v="${CSS.escape(a.dataset.v)}"]`:""):a.dataset.fsz?`[data-fsz="${a.dataset.fsz}"]`:a.dataset.themeSet?`[data-theme-set="${a.dataset.themeSet}"]`:""};
+function ajRefresca(){const c=$("#aj-c");if(!c)return;const q=cualFoco(),b=$(".sheet-body"),y=b.scrollTop;c.innerHTML=cuerpoAj();b.scrollTop=y;const x=q&&hoja.querySelector(q);if(x)x.focus({preventScroll:true});else if(q)$("#sh-t").focus({preventScroll:true})}
+// Las ventanas que se abren desde Ajustes llevan arriba cómo volver, y al volver se está donde se estaba
+let ajDe=null;
+function desdeAj(fn){const ven=$("#aj-c")?{q:cualFoco(),y:$(".sheet-body").scrollTop}:null;fn();if(!ven||!hoja.open)return;ajDe=ven;$(".sheet-cab").insertAdjacentHTML("beforebegin",`<div class="vuelve"><button class="btn" data-h="aAjustes">${IC.izq}Ajustes</button></div>`)}
+ACC.aAjustes=()=>{const d=ajDe;verAjustes();if(!d)return;$(".sheet-body").scrollTop=d.y;const x=d.q&&hoja.querySelector(d.q);x&&x.focus({preventScroll:true})};
+ACC.carpeta=id=>desdeAj(()=>{const r=raiz(id),v=`data-v="${esc(id)}"`;openSheet(esc(limpiaNom(r.nombre)),`<div class="set"><p class="hint">${estadoCarpeta(r)}</p><div class="tj">${r.handle?r.abierta?fila(`data-h="refr" ${v}`,IC.recarga,"Buscar cambios","Tipografías que hayas añadido o quitado",""):fila(`data-h="abreRaiz" ${v}`,IC.carpeta,"Abrir la carpeta","El navegador te pedirá permiso",""):""}${fila(`data-h="olvida" ${v}`,IC.quita,"Quitar de la app","Tus archivos no se tocan, y puedes deshacerlo","")}</div>
+  ${r.handle&&r.abierta?`<h3>Guardar listas y notas en la carpeta</h3><p class="hint">Si está en OneDrive o iCloud, así tienes las mismas listas en todos tus ordenadores. La app solo escribe en una subcarpeta llamada «_muestrario»; tus tipografías no se tocan. Se activa en Ajustes.</p>`:""}
+  ${r.viejas?`<h3>Archivos antiguos</h3><p class="hint">Hay ${varios(r.viejas,"archivo","archivos")} PostScript Type 1 (.pfb), un formato que los navegadores no pueden mostrar.</p>`:""}
+  ${r.handle?"":`<p class="hint">El navegador no recuerda esta carpeta: la próxima vez hay que volver a elegirla.</p>`}</div>`,"")});
+ACC.abreRaiz=id=>{closeSheet();reabre(raiz(id))};
+ACC.masCarpeta=()=>{closeSheet();abreCarpeta()};
+ACC.borradas=()=>desdeAj(()=>openSheet("Listas borradas",`<div class="set"><div class="tj">${[...BORRADAS].map(([id,n])=>fila(`data-h="listaVuelve" data-v="${esc(id)}"`,IC.recarga,`Recuperar «${esc(n)}»`,"","")).join("")}</div></div>`,""));
+ACC.creditos=()=>desdeAj(()=>openSheet("Créditos y aviso",`<div class="about"><img src="icon-192.png" alt="" width="56" height="56"><div><b>Tipografías</b><br><span class="hint">Carlos Moreno Otto · versión ${VERSION}</span></div></div>
+  <p class="hint">© 2026 Carlos Moreno Otto. Todos los derechos reservados. Uso personal gratuito.</p>
+  <h3>Créditos</h3><p>Iconos y dibujos propios. Los contornos de las letras se sacan con opentype.js (licencia MIT).</p>
+  <h3>Aviso</h3><p>La app no incluye tipografías: enseña las tuyas. Cada una tiene su licencia; compruébala antes de usarla en un trabajo. La app puede contener errores.</p>`,""));
+const verPrivacidad=()=>openSheet("Privacidad",`<p>La app no recoge ningún dato. No hay cuentas, analítica ni publicidad.</p><p>Tus tipografías se leen dentro del navegador, en tu dispositivo, con permiso <b>solo de lectura</b>, salvo que actives «Guardar listas y notas en la carpeta», que escribe únicamente en la subcarpeta «_muestrario». No se envían a ningún sitio, no se copian y no se instalan.</p><p>En este navegador se guardan la lista de nombres de archivo de la carpeta, los datos de las tipografías que has abierto (nombre, autor, qué signos tienen), tus listas, notas y etiquetas, y tus ajustes. «Quitar de la app» borra la lista de esa carpeta y lo leído de sus tipografías, no tus archivos.</p><p>Si la carpeta está en OneDrive o iCloud, abrir una tipografía que no esté descargada hace que esos servicios la descarguen en tu ordenador.</p>`);
 async function traeCopia(a){
   let o;try{o=JSON.parse(await a.text());if(o.app!==KEY)throw 0;if(!o.plano||typeof o.plano!=="object"){if(!Array.isArray(o.favoritas))throw 0;o.plano={};o.favoritas.filter(x=>typeof x==="string").forEach(x=>o.plano[claveVieja(x.slice(x.lastIndexOf("/")+1))+SEP+"l:fav"]=[1,1])}}catch(e){toast("Ese archivo no es una copia de esta app");return}
   const c=cambiosDe(o.plano);if(!c.length){closeSheet();toast("Todo está ya como en la copia");return}
@@ -280,5 +316,5 @@ async function traeCopia(a){
     <p class="hint">«Dejarlo como en la copia» sirve para recuperar lo borrado por error. «Añadir solo lo que falta» respeta lo que hayas cambiado después; sirve para juntar dos ordenadores.</p>`,`<div class="acciones"><button class="btn" id="cp-mas">Añadir solo lo que falta</button><button class="btn primary" id="cp-todo">Dejarlo como en la copia</button></div>`);
   const fin=()=>{closeSheet();if($("#lista")){pintaLado();pintaTodo()}};
   $("#cp-mas").onclick=()=>{const n=junta(PLANO,o.plano);reindexa();guardaDatos();fin();toast(n?`Copia añadida: ${varios(n,"cambio","cambios")}`:"No faltaba nada: lo de aquí es más reciente")};
-  $("#cp-todo").onclick=()=>{const des=ponCopia(o.plano);fin();toast("Todo está como en la copia",{label:"Deshacer",ms:12000,fn(){des();if($("#lista")){pintaLado();pintaTodo()}}})};
+  $("#cp-todo").onclick=()=>{const des=ponCopia(o.plano);apuntaCopia();fin();toast("Todo está como en la copia",{label:"Deshacer",ms:12000,fn(){des();if($("#lista")){pintaLado();pintaTodo()}}})};
 }

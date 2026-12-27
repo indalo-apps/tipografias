@@ -1,8 +1,14 @@
 /* Tipografías · textos fijos. © 2026 Carlos Moreno Otto. Todos los derechos reservados. */
 "use strict";
-const VERSION = "3.0";
+const VERSION = "3.1";
 // La más nueva arriba; frases cortas.
 const NOVEDADES = [
+  ["3.1", [
+    "<b>Ajustes</b> más corto y claro: cada grupo en su tarjeta y cada apartado con su estado.",
+    "Al quitar una carpeta de la app hay <b>Deshacer</b>, y no hace falta volver a leer sus tipografías.",
+    "Ajustes te dice cuándo hiciste la última copia y si hay cambios desde entonces.",
+    "Guardar las listas en la carpeta es un interruptor y, si falta tu permiso, hay un botón para darlo."
+  ]],
   ["3.0", [
     "Las favoritas, listas, notas y descartes van ahora con la <b>tipografía</b>, no con el nombre del archivo: ya no se mezclan entre dos que se llamen igual ni se quedan a medias en una familia.",
     "<b>Recuperar una copia</b> te dice qué cambiaría y puede dejarlo todo como estaba. Las listas borradas se recuperan en Ajustes.",

@@ -74,11 +74,11 @@ let avisada="",nueva="",lastCheck=0;
 const recarga=()=>location.replace(location.pathname+"?u="+Date.now());
 // Con una carpeta abierta no se recarga sola (podría volver a pedir permiso): se avisa con un botón
 // El aviso dura unos segundos; la marca en el botón de Ajustes y «Actualizar ahora» se quedan
-function marcaNueva(){const b=$("#aj");if(!b||!nueva)return;b.classList.add("hay");b.setAttribute("aria-label",`Ajustes. Hay una versión nueva, la ${nueva}`);const h=$("#set-ya-h");if(h){h.hidden=false;h.querySelector("span").textContent=nueva}}
+function marcaNueva(){const b=$("#aj");if(!b||!nueva)return;b.classList.add("hay");b.setAttribute("aria-label",`Ajustes. Hay una versión nueva, la ${nueva}`);const h=$("#set-ya-h");if(h){h.hidden=false;$("#set-ya-v").textContent=nueva}}
 function actualizar(v){nueva=v;marcaNueva();if(!abiertas().length&&!hoja.open){recarga();return}if(avisada!==v){avisada=v;toast("Hay una versión nueva",{label:"Actualizar",fn:recarga,ms:12000})}}
 async function buscarVersion(force){
   if(!EN_WEB||(!force&&Date.now()-lastCheck<30000))return null;lastCheck=Date.now();
-  try{const j=await (await fetch("version.json?v="+Date.now(),{cache:"no-store"})).json(),v=typeof j.version==="string"?j.version:null;if(v&&verCmp(v,VERSION)>0)actualizar(v);return v}catch(e){return null}
+  try{const j=await (await fetch("version.json?v="+Date.now(),{cache:"no-store"})).json(),v=typeof j.version==="string"?j.version:null;if(v)alDia=verCmp(v,VERSION)<=0;if(v&&!alDia)actualizar(v);return v}catch(e){return null}
 }
 setInterval(buscarVersion,5*60*1000);addEventListener("focus",()=>buscarVersion());addEventListener("pageshow",()=>buscarVersion());
 if(/[?&]u=/.test(location.search))history.replaceState(null,"",location.pathname);

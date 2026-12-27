@@ -65,6 +65,10 @@ const IC={
   papel:ic('<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>'),
   imprime:ic('<path d="M7 8V3h10v5M7 17H4V9h16v8h-3"/><path d="M7 14h10v7H7z"/>'),
   pluma:ic('<path d="M4 20l3-9 8-8 6 6-8 8z"/><path d="M4 20l7-7"/>'),
+  nube:ic('<path d="M7 18.500a4.500 4.500 0 0 1-.500-8.970A6 6 0 0 1 18 10.500a4 4 0 0 1 0 8z"/>'),
+  papelera:ic('<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>'),
+  info:ic('<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8v.010"/>'),
+  fuera:ic('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
   copiar:ic('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>')
 };
 
@@ -121,7 +125,7 @@ const UN_MES=30*864e5;
 async function refresca(r){
   if(r.contando!=null)return;r.contando=0;render();if(r.sync)leeCarpeta(r);
   const x=await recorre(r,n=>{r.contando=n;const e=$("#cuenta");if(e)e.textContent=`Buscando tipografías… ${num(n)}`});
-  r.contando=null;r.viejas=x.viejas;if(!RAICES.includes(r))return;
+  r.contando=null;r.viejas=x.viejas;ajRefresca();if(!RAICES.includes(r))return;
   const antes=new Set(FUENTES.filter(f=>f.r===r.id&&!f.z).map(f=>f.p)),ya=antes.size>0;
   if(!x.rutas.length&&x.malas.length&&ya){toast("No se ha podido leer la carpeta. ¿Está conectada?");render();return}
   // Lo de una subcarpeta que hoy no se ha podido leer se queda como estaba
@@ -131,10 +135,10 @@ async function refresca(r){
   const hay=new Set(x.rutas),q=FUENTES.filter(f=>{const ok=f.r!==r.id||(f.z?!!r.enzip[f.z.zp]:hay.has(f.p)||ciega(f.p));if(!ok)suelta(f.id);return ok});
   if(q.length!==FUENTES.length){FUENTES.length=0;q.forEach(f=>FUENTES.push(f));estVieja=true}
   const hoy=Date.now();r.nuevas=r.nuevas||{};for(const p in r.nuevas)if(!hay.has(p)&&!ciega(p)||hoy-r.nuevas[p]>UN_MES)delete r.nuevas[p];
-  let n=0;x.rutas.forEach(p=>{if(!antes.has(p)){if(ya&&!antesCiega(p)){r.nuevas[p]=hoy;n++}apunta(r,p)}});r.fallidas=x.malas;const nm=x.malas.length;
+  let n=0;x.rutas.forEach(p=>{if(!antes.has(p)){if(ya&&!antesCiega(p)){r.nuevas[p]=hoy;n++}apunta(r,p)}});r.fallidas=x.malas;r.vista=hoy;const nm=x.malas.length;
   if(nm)toast(nm===1?`No se ha podido leer «${limpiaNom(x.malas[0].split("/").slice(-2)[0])}». Se deja como estaba.`:`${num(nm)} subcarpetas no se han podido leer. Se dejan como estaban.`);
   else if(n)toast(n===1?"Hay una tipografía nueva":`Hay ${num(n)} archivos nuevos`,{label:"Ver",fn(){ui.sel={t:"nuevas"};pintaLado();pintaTodo(true)}});
-  ordena();render();DB.pon(r);
+  ordena();render();DB.pon(r);ajRefresca();
 }
 function deArchivos(lista,abrir){
   const fs=[...lista].filter(a=>vale(a.name));if(!fs.length){toast("Ahí no hay tipografías (.otf, .ttf, .ttc, .woff o .woff2)");return}
@@ -150,7 +154,14 @@ function deArchivos(lista,abrir){
   if(abrir){const i=ITEMS.findIndex(it=>it.todos.some(f=>f.r===r.id&&f.p===abre));if(i>=0)verFicha(i,ITEMS[i].todos.find(f=>f.r===r.id&&f.p===abre).id)}
   else toast(!fp.length?"Esos archivos ya estaban":rel?"El navegador no recuerda esta carpeta: la próxima vez hay que volver a elegirla":"Se quedan aquí hasta que cierres o recargues la app");
 }
-function olvida(r){quitaRaiz(r);ordena();render();toast(`«${limpiaNom(r.nombre)}» ya no está en la app. Tus archivos siguen en su sitio.`)}
+// Se borra al momento, también lo leído de sus tipografías; «Deshacer» lo pone todo como estaba, sin volver a leer nada
+function olvida(r){
+  const i=RAICES.indexOf(r),sel=ui.sel,pre=r.nombre+"/",fichas=[...FICHAS.values()].filter(x=>x.k.startsWith(pre)),rutas=r.rutas||FUENTES.filter(f=>f.r===r.id&&!f.z).map(f=>f.p);
+  quitaRaiz(r);ordena();render();
+  toast(`«${limpiaNom(r.nombre)}» ya no está en la app. Tus archivos siguen en su sitio.`,{label:"Deshacer",ms:12000,async fn(){
+    if(RAICES.includes(r)||RAICES.some(x=>x.nombre===r.nombre&&!!x.handle===!!r.handle)){toast("Esa carpeta ya está en la app");return}
+    fichas.forEach(x=>FICHAS.set(x.k,x));RAICES.splice(i,0,r);r.rutas=rutas;ui.sel=sel;if(r.abierta)abreGuardada(r);else render();
+    if(r.handle){if(fichas.length)DB.haz("fichas","readwrite",s=>{fichas.forEach(x=>s.put(x))});DB.pon(r);if(r.abierta&&!r.vista&&r.contando==null)refresca(r)}toast(`«${limpiaNom(r.nombre)}» está otra vez en la app`)}})}
 
 /* ===================== LISTA ===================== */
 const COL=new Intl.Collator("es",{numeric:true,sensitivity:"base"});
@@ -440,8 +451,8 @@ document.addEventListener("click",async e=>{
     case"q-todas":ui.sel={t:"todas"};pintaLado();return pintaTodo(true);
     case"fi-ant":return pasa(-1);case"fi-sig":return pasa(1);
     case"fi-fav":{const it=ficha.it;cambiaFav(it);refrescaFicha();return}
-    case"privacy":return verPrivacidad();case"set-nov":return verNovedades();case"set-install":return openInstall();case"inst-now":return installNow();
-    case"set-upd":{const m=$("#upd-msg");m.textContent="Buscando…";const v=await buscarVersion(true);m.textContent=v===null?"No se ha podido comprobar. ¿Hay conexión?":verCmp(v,VERSION)>0?`Hay una versión nueva (${v}). Tócalo arriba, en «Actualizar ahora».`:"✓ Tienes la última versión.";return}
+    case"privacy":return desdeAj(verPrivacidad);case"set-nov":return desdeAj(()=>verNovedades());case"set-install":return desdeAj(openInstall);case"inst-now":return installNow();
+    case"set-upd":{const m=$("#upd-msg");m.textContent="Buscando…";const v=await buscarVersion(true);m.textContent=v===null?"No se ha podido comprobar. ¿Hay conexión?":verCmp(v,VERSION)>0?`Hay una versión nueva (${v}). Toca «Actualizar ahora».`:"✓ Tienes la última versión.";return}
     case"inst-copy":return copia(location.origin+location.pathname,"Enlace copiado");
   }
 });
